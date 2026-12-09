@@ -16,12 +16,12 @@ function App() {
   const [customMeals, setCustomMeals] = useState([]);
   const [activeRecipe, setActiveRecipe] = useState(null);
   const [user, setUser] = useState(null);
-  const [authMode, setAuthMode] = useState(null);
+  const [authMode, setAuthMode] = useState("login");
+  const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [toast, setToast] = useState("");
   const dialogRef = useRef(null);
-  const authDialogRef = useRef(null);
   const toastTimer = useRef(null);
 
   // Combine built-in recipes with meals added through the custom recipe form.
@@ -71,12 +71,6 @@ function App() {
   }, [activeRecipe]);
 
   useEffect(() => {
-    if (authMode && authDialogRef.current && !authDialogRef.current.open) {
-      authDialogRef.current.showModal();
-    }
-  }, [authMode]);
-
-  useEffect(() => {
     let active = true;
     fetch("/api/auth/me")
       .then(async (response) => {
@@ -85,7 +79,10 @@ function App() {
         if (active) setUser(result.user);
       })
       .catch((error) => {
-        if (active) showToast(error.message || "Could not connect to the account service.");
+        if (active) setAuthError(error.message || "Could not connect to the account service.");
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
       });
     return () => {
       active = false;
@@ -112,12 +109,6 @@ function App() {
     setActiveRecipe(null);
   }
 
-  function closeAuthDialog() {
-    authDialogRef.current?.close();
-    setAuthMode(null);
-    setAuthError("");
-  }
-
   async function submitAuth(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -141,7 +132,6 @@ function App() {
       if (!response.ok) throw new Error(result.error || "Authentication failed.");
       setUser(result.user);
       form.reset();
-      closeAuthDialog();
       showToast(authMode === "register" ? "Your account is ready." : "Welcome back!");
     } catch (error) {
       setAuthError(error.message || "Could not connect to the account service.");
@@ -155,8 +145,9 @@ function App() {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not log out.");
+      setAuthMode("login");
+      setAuthError("");
       setUser(null);
-      showToast("You have logged out.");
     } catch (error) {
       showToast(error.message || "Could not connect to the account service.");
     }
@@ -196,6 +187,102 @@ function App() {
     showToast("Your meal was added to the recipe list!");
   }
 
+  if (authLoading) {
+    return (
+      <main className="auth-page auth-loading">
+        <div className="auth-loading-card" role="status" aria-live="polite">
+          <span className="brand-mark">🍳</span>
+          <p>Checking your account…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="auth-page">
+        <section className="auth-panel" aria-labelledby="auth-title">
+          <a className="brand auth-brand" href="/" aria-label="CookTipid home">
+            <span className="brand-mark">🍳</span>
+            <span>COOK<span>TIPID</span></span>
+          </a>
+          <span className="eyebrow">CookTipid account</span>
+          <h1 id="auth-title">
+            {authMode === "register" ? "Create an account" : "Welcome back"}
+          </h1>
+          <p className="auth-description">
+            {authMode === "register"
+              ? "Create your account to continue to CookTipid."
+              : "Log in to continue to CookTipid."}
+          </p>
+          <form className="auth-form" onSubmit={submitAuth}>
+            {authMode === "register" && (
+              <div className="field">
+                <label htmlFor="auth-name">Name</label>
+                <input
+                  id="auth-name"
+                  name="name"
+                  autoComplete="name"
+                  autoFocus
+                  required
+                  minLength="1"
+                  maxLength="48"
+                  placeholder="Your name"
+                />
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="auth-email">Email</label>
+              <input
+                id="auth-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                autoFocus={authMode === "login"}
+                required
+                placeholder="you@example.com"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="auth-password">Password</label>
+              <input
+                id="auth-password"
+                name="password"
+                type="password"
+                autoComplete={authMode === "register" ? "new-password" : "current-password"}
+                required
+                minLength="8"
+                maxLength="72"
+                placeholder="At least 8 characters"
+              />
+            </div>
+            {authError && <p className="auth-error" role="alert">{authError}</p>}
+            <button className="primary-btn auth-submit" type="submit" disabled={authSubmitting}>
+              {authSubmitting
+                ? "Please wait…"
+                : authMode === "register"
+                  ? "Create account"
+                  : "Log in"}
+            </button>
+          </form>
+          <p className="auth-switch">
+            {authMode === "register" ? "Already have an account?" : "New to CookTipid?"}
+            {" "}
+            <button
+              type="button"
+              onClick={() => {
+                setAuthError("");
+                setAuthMode(authMode === "register" ? "login" : "register");
+              }}
+            >
+              {authMode === "register" ? "Log in" : "Register"}
+            </button>
+          </p>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <>
       {/* Sticky navigation and account actions. */}
@@ -209,35 +296,8 @@ function App() {
             <a href="#recipes">Recipes</a>
             <a href="#ingredients">My ingredients</a>
             <a className="nav-cta" href="#custom">＋ Share a meal</a>
-            {user ? (
-              <>
-                <span className="auth-user" title={user.email}>Hi, {user.name}</span>
-                <button type="button" className="auth-button" onClick={logout}>Log out</button>
-              </>
-            ) : (
-                <>
-                  <button
-                    type="button"
-                    className="auth-button"
-                    onClick={() => {
-                      setAuthError("");
-                      setAuthMode("login");
-                    }}
-                  >
-                    Log in
-                  </button>
-                  <button
-                    type="button"
-                    className="auth-button auth-button-secondary"
-                    onClick={() => {
-                      setAuthError("");
-                      setAuthMode("register");
-                    }}
-                  >
-                    Register
-                  </button>
-                </>
-            )}
+            <span className="auth-user" title={user.email}>Hi, {user.name}</span>
+            <button type="button" className="auth-button" onClick={logout}>Log out</button>
           </nav>
         </div>
       </header>
@@ -475,103 +535,6 @@ function App() {
               <ol>{activeRecipe.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
             </div>
           </>
-        )}
-      </dialog>
-
-      {/* Registration and login dialog. */}
-      <dialog
-        ref={authDialogRef}
-        className="auth-dialog"
-        aria-labelledby="auth-title"
-        onClose={() => setAuthMode(null)}
-        onClick={(event) => {
-          if (event.target === authDialogRef.current) closeAuthDialog();
-        }}
-      >
-        {authMode && (
-          <div className="auth-content">
-            <button
-              type="button"
-              className="dialog-close auth-close"
-              aria-label="Close"
-              onClick={closeAuthDialog}
-            >
-              ×
-            </button>
-            <span className="eyebrow">CookTipid account</span>
-            <h2 id="auth-title">
-              {authMode === "register" ? "Create an account" : "Welcome back"}
-            </h2>
-            <p className="auth-description">
-              {authMode === "register"
-                ? "Create your account to get started with CookTipid."
-                : "Log in to your CookTipid account."}
-            </p>
-            <form
-              className="auth-form"
-              onSubmit={submitAuth}
-            >
-              {authMode === "register" && (
-                <div className="field">
-                  <label htmlFor="auth-name">Name</label>
-                  <input
-                    id="auth-name"
-                    name="name"
-                    autoComplete="name"
-                    required
-                    minLength="1"
-                    maxLength="48"
-                    placeholder="Your name"
-                  />
-                </div>
-              )}
-              <div className="field">
-                <label htmlFor="auth-email">Email</label>
-                <input
-                  id="auth-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  placeholder="you@example.com"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="auth-password">Password</label>
-                <input
-                  id="auth-password"
-                  name="password"
-                  type="password"
-                  autoComplete={authMode === "register" ? "new-password" : "current-password"}
-                  required
-                  minLength="8"
-                  maxLength="72"
-                  placeholder="At least 8 characters"
-                />
-              </div>
-              {authError && <p className="auth-error" role="alert">{authError}</p>}
-              <button className="primary-btn auth-submit" type="submit" disabled={authSubmitting}>
-                {authSubmitting
-                  ? "Please wait…"
-                  : authMode === "register"
-                    ? "Create account"
-                    : "Log in"}
-              </button>
-            </form>
-            <p className="auth-switch">
-              {authMode === "register" ? "Already have an account?" : "New to CookTipid?"}
-              {" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthError("");
-                  setAuthMode(authMode === "register" ? "login" : "register");
-                }}
-              >
-                {authMode === "register" ? "Log in" : "Register"}
-              </button>
-            </p>
-          </div>
         )}
       </dialog>
 

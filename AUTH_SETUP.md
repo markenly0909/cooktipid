@@ -1,10 +1,11 @@
 # CookTipid account setup
 
 The site uses a Node.js/Express API for account registration, login, and logout. The API connects to the MongoDB deployment you provide; it does not create or provision a MongoDB server or cluster.
+Visitors must log in or register before the app content is shown. Logging out returns them to the full-screen account page.
 
 ## Run locally
 
-1. Install Node.js 18 or newer.
+1. Install Node.js 20.19 or newer.
 2. Copy `.env.example` to `.env`.
 3. Set `MONGODB_URI` to your MongoDB connection string. The database name can be part of the URI; use a MongoDB database user with access to that database.
 4. Replace `JWT_SECRET` with a random secret of at least 32 characters. Keep `.env` private and never commit it.
