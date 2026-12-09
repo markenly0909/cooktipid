@@ -105,6 +105,13 @@ app.post(
     if (validationError) return res.status(400).json({ error: validationError });
 
     const email = body.email.trim().toLowerCase();
+    // Check MongoDB before attempting to create the account so the website can
+    // return a clear message when this email is already registered.
+    const existingUser = await User.exists({ email });
+    if (existingUser) {
+      return res.status(409).json({ error: "An account with that email already exists." });
+    }
+
     const user = new User({
       name: body.name.trim(),
       email,
