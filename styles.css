@@ -635,14 +635,14 @@
       color: var(--muted);
       font-size: 14px;
     }
-    .auth-notice {
+    .auth-error {
       margin: 17px 0;
       padding: 10px 12px;
-      color: #6d5b31;
-      background: #fff7df;
-      border: 1px solid #f1e4bb;
+      color: #8a3027;
+      background: #fff0ed;
+      border: 1px solid #f0c9c2;
       border-radius: 10px;
-      font-size: 12px;
+      font-size: 13px;
     }
     .auth-form {
       display: grid;
@@ -651,6 +651,10 @@
     .auth-submit {
       justify-self: stretch;
       margin-top: 3px;
+    }
+    .auth-submit:disabled {
+      cursor: wait;
+      opacity: .7;
     }
     .auth-close {
       position: absolute;

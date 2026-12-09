@@ -6,7 +6,7 @@ function normalize(value) {
 }
 
 function App() {
-  // Store the current filters, selections, dialog state, and demo account in React state.
+  // Store the current filters, selections, dialog state, and authenticated account in React state.
   const [selectedIngredients, setSelectedIngredients] = useState(
     new Set(["rice", "egg", "garlic", "onion"])
   );
@@ -17,6 +17,8 @@ function App() {
   const [activeRecipe, setActiveRecipe] = useState(null);
   const [user, setUser] = useState(null);
   const [authMode, setAuthMode] = useState(null);
+  const [authError, setAuthError] = useState("");
+  const [authSubmitting, setAuthSubmitting] = useState(false);
   const [toast, setToast] = useState("");
   const dialogRef = useRef(null);
   const authDialogRef = useRef(null);
@@ -74,6 +76,22 @@ function App() {
     }
   }, [authMode]);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me")
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not check your account.");
+        if (active) setUser(result.user);
+      })
+      .catch((error) => {
+        if (active) showToast(error.message || "Could not connect to the account service.");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Ingredient and interface helpers.
   function toggleIngredient(key) {
     setSelectedIngredients((current) => {
@@ -97,43 +115,51 @@ function App() {
   function closeAuthDialog() {
     authDialogRef.current?.close();
     setAuthMode(null);
+    setAuthError("");
   }
 
-  // Demo-only account actions; these do not create or verify real accounts.
-  function completeDemoAuth({ name, email }, message) {
-    setUser({ name, email });
-    closeAuthDialog();
-    showToast(message);
-  }
-
-  function registerDemo(event) {
+  async function submitAuth(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const email = String(data.get("email")).trim();
-    const name = String(data.get("name")).trim();
-    completeDemoAuth(
-      { name, email },
-      "Demo registration complete — no account was created."
-    );
-    form.reset();
+    setAuthError("");
+    setAuthSubmitting(true);
+    try {
+      const response = await fetch(
+        authMode === "register" ? "/api/auth/register" : "/api/auth/login",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: String(data.get("name") || "").trim(),
+            email: String(data.get("email") || "").trim(),
+            password: String(data.get("password") || "")
+          })
+        }
+      );
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Authentication failed.");
+      setUser(result.user);
+      form.reset();
+      closeAuthDialog();
+      showToast(authMode === "register" ? "Your account is ready." : "Welcome back!");
+    } catch (error) {
+      setAuthError(error.message || "Could not connect to the account service.");
+    } finally {
+      setAuthSubmitting(false);
+    }
   }
 
-  function loginDemo(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const email = String(data.get("email")).trim();
-    completeDemoAuth(
-      { name: email.split("@")[0], email },
-      "Demo login complete — no account was verified."
-    );
-    form.reset();
-  }
-
-  function logout() {
-    setUser(null);
-    showToast("You have logged out.");
+  async function logout() {
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not log out.");
+      setUser(null);
+      showToast("You have logged out.");
+    } catch (error) {
+      showToast(error.message || "Could not connect to the account service.");
+    }
   }
 
   // Add a user-submitted meal to the catalog and switch the view to custom meals.
@@ -193,14 +219,20 @@ function App() {
                   <button
                     type="button"
                     className="auth-button"
-                    onClick={() => setAuthMode("login")}
+                    onClick={() => {
+                      setAuthError("");
+                      setAuthMode("login");
+                    }}
                   >
                     Log in
                   </button>
                   <button
                     type="button"
                     className="auth-button auth-button-secondary"
-                    onClick={() => setAuthMode("register")}
+                    onClick={() => {
+                      setAuthError("");
+                      setAuthMode("register");
+                    }}
                   >
                     Register
                   </button>
@@ -446,7 +478,7 @@ function App() {
         )}
       </dialog>
 
-      {/* Demo registration and login dialog. */}
+      {/* Registration and login dialog. */}
       <dialog
         ref={authDialogRef}
         className="auth-dialog"
@@ -472,15 +504,12 @@ function App() {
             </h2>
             <p className="auth-description">
               {authMode === "register"
-                ? "Register to get started with your CookTipid demo."
-                : "Log in to your CookTipid demo."}
-            </p>
-            <p className="auth-notice">
-              Demo only: this does not create or verify an account, and credentials are not saved.
+                ? "Create your account to get started with CookTipid."
+                : "Log in to your CookTipid account."}
             </p>
             <form
               className="auth-form"
-              onSubmit={authMode === "register" ? registerDemo : loginDemo}
+              onSubmit={submitAuth}
             >
               {authMode === "register" && (
                 <div className="field">
@@ -490,6 +519,7 @@ function App() {
                     name="name"
                     autoComplete="name"
                     required
+                    minLength="1"
                     maxLength="48"
                     placeholder="Your name"
                   />
@@ -514,12 +544,18 @@ function App() {
                   type="password"
                   autoComplete={authMode === "register" ? "new-password" : "current-password"}
                   required
-                  minLength="6"
-                  placeholder="At least 6 characters"
+                  minLength="8"
+                  maxLength="72"
+                  placeholder="At least 8 characters"
                 />
               </div>
-              <button className="primary-btn auth-submit" type="submit">
-                {authMode === "register" ? "Create account" : "Log in"}
+              {authError && <p className="auth-error" role="alert">{authError}</p>}
+              <button className="primary-btn auth-submit" type="submit" disabled={authSubmitting}>
+                {authSubmitting
+                  ? "Please wait…"
+                  : authMode === "register"
+                    ? "Create account"
+                    : "Log in"}
               </button>
             </form>
             <p className="auth-switch">
@@ -527,7 +563,10 @@ function App() {
               {" "}
               <button
                 type="button"
-                onClick={() => setAuthMode(authMode === "register" ? "login" : "register")}
+                onClick={() => {
+                  setAuthError("");
+                  setAuthMode(authMode === "register" ? "login" : "register");
+                }}
               >
                 {authMode === "register" ? "Log in" : "Register"}
               </button>
