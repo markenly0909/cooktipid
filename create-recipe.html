@@ -20,7 +20,7 @@
       <span class="eyebrow">Community cookbook · Admin review required</span>
       <h1>Share your recipe</h1>
       <p id="edit-mode" class="submission-intro" hidden>Admin edit: saving changes sends this recipe back to the review queue.</p>
-      <p class="submission-intro">Add enough detail for another home cook to make your meal safely and successfully. Your submission stays private until an admin reviews it. Public anonymity is optional; admins can still see the account that submitted it.</p>
+      <p class="submission-intro">Add enough detail for another home cook to make your meal safely and successfully. Your submission stays private until an admin reviews it. If approved, it appears in the main Recipes list. Public anonymity is optional; admins can still see the account that submitted it.</p>
       <form id="recipe-form">
         <div class="submission-grid">
           <div class="field"><label for="name">Recipe name</label><input id="name" name="name" required minlength="2" maxlength="80" pattern="[A-Za-z ]+" title="Use letters and spaces only." placeholder="e.g. Garlic kangkong with egg"></div>
@@ -76,7 +76,7 @@
         const response = await fetch(editId ? "/api/admin/recipes/" + encodeURIComponent(editId) : "/api/recipes", { method: editId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
         const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not submit recipe.");
         if (editId) { notice.textContent = "Changes saved. The recipe is back in the admin review queue."; if (!document.getElementById("return-admin")) { const back = document.createElement("a"); back.id = "return-admin"; back.className = "text-link"; back.href = "/profile.html?view=admin"; back.textContent = "Return to admin review"; submitButton.insertAdjacentElement("afterend", back); } }
-        else { form.reset(); preview.removeAttribute("src"); preview.style.display = "none"; notice.textContent = "Recipe sent. It will appear after an admin approves it."; }
+        else { window.sessionStorage.setItem("cooktipidRecipeSubmitted", "1"); window.location.replace("/"); return; }
       } catch (error) { notice.textContent = error.message || "Could not submit recipe."; }
       finally { submitButton.disabled = false; submitButton.textContent = "Send recipe for admin review →"; }
     });

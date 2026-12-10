@@ -135,6 +135,13 @@ function App() {
     toastTimer.current = window.setTimeout(() => setToast(""), 2800);
   }
 
+  useEffect(() => {
+    if (window.sessionStorage.getItem("cooktipidRecipeSubmitted") === "1") {
+      window.sessionStorage.removeItem("cooktipidRecipeSubmitted");
+      showToast("Recipe sent to admins for review. It will appear in Recipes if approved.");
+    }
+  }, []);
+
   function closeDialog() {
     setActiveRecipe(null);
   }
@@ -335,7 +342,7 @@ function App() {
           <nav className="nav-links" aria-label="Main navigation">
             <a href="#recipes">Recipes</a>
             <a href="#ingredients">My ingredients</a>
-            <a className="nav-cta" href="/create-recipe.html">＋ Share a meal</a>
+            <a className="nav-cta" href="/create-recipe.html">＋ Share your recipe</a>
             <a className="auth-button" href="/profile.html">My Cookbook</a>
             <span className="auth-user" title={user.email}>Hi, {user.name}</span>
             <button type="button" className="auth-button" onClick={logout}>Log out</button>
