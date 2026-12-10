@@ -99,6 +99,7 @@
   {
     "name": "Pork Giniling",
     "emoji": "🍛",
+    "directionsVersion": 3,
     "price": 100,
     "time": 35,
     "category": "dinner",
@@ -113,8 +114,8 @@
     ],
     "steps": [
       "Dice 1 medium potato and 1 small carrot into roughly 1 cm cubes. Chop 1 tomato and ½ onion; mince 2 garlic cloves.",
-      "Heat 1 tablespoon oil in a pot over medium heat. Cook garlic, onion, and tomato for 3 minutes. Add 250 g ground pork and stir until no pink remains.",
-      "Add potato, carrot, and 1 cup water. Cover and simmer 15–20 minutes, stirring occasionally, until vegetables are fork-tender and pork is fully cooked. Season to taste."
+      "Heat 1 tablespoon oil in a pot over medium heat. Cook garlic, onion, and tomato for 3 minutes. Add 250 g ground pork and break it into small pieces as it cooks.",
+      "Add potato, carrot, and 1 cup water. Cover and simmer 15–20 minutes, stirring occasionally, until vegetables are fork-tender and the pork reaches 71°C (160°F) in several spots on a food thermometer. Season to taste."
     ]
   },
   {
@@ -418,6 +419,7 @@
   {
     "name": "Pork Adobo",
     "emoji": "🥘",
+    "directionsVersion": 3,
     "price": 100,
     "time": 55,
     "category": "dinner",
@@ -430,8 +432,8 @@
     ],
     "steps": [
       "Cut about 500 g pork shoulder into 3 cm pieces. Mix in a pot with ¼ cup soy sauce, ¼ cup vinegar, 4 crushed garlic cloves, and ½ teaspoon pepper; rest 15 minutes in the refrigerator.",
-      "Add 1 cup water. Bring to a boil, then cover and simmer gently for 45–60 minutes, stirring every 15 minutes, until pork is fork-tender. Add a little water if the pot gets dry.",
-      "Uncover and simmer 5–10 minutes to reduce the sauce. Taste and adjust seasoning; serve hot."
+      "Add 1 cup water. Bring to a boil, then cover and simmer gently for 45–60 minutes, stirring every 15 minutes, until the pork is fork-tender and reaches at least 63°C (145°F) in the thickest pieces. Add a little water if the pot gets dry.",
+      "Uncover and simmer 5–10 minutes to reduce the sauce. Turn off the heat and let the pork rest in the hot sauce for 3 minutes before serving; taste and adjust seasoning."
     ]
   },
   {
@@ -615,6 +617,7 @@
   {
     "name": "Pork Menudo Tipid",
     "emoji": "🥘",
+    "directionsVersion": 3,
     "price": 100,
     "time": 45,
     "category": "dinner",
@@ -631,7 +634,7 @@
     "steps": [
       "Cut 400 g pork into 2 cm cubes. Dice 1 potato and 1 carrot; chop 1 tomato and ½ onion; mince 2 garlic cloves.",
       "Heat 1 tablespoon oil in a pot over medium heat. Cook garlic, onion, and tomato for 3–4 minutes. Add pork and stir until browned on the outside.",
-      "Add 2 cups water, cover, and simmer gently 30–40 minutes until pork is tender. Add potato and carrot for the last 15–20 minutes; cook until fork-tender, adding water as needed. Season."
+      "Add 2 cups water, cover, and simmer gently 30–40 minutes until the pork is fork-tender and reaches at least 63°C (145°F) in the thickest pieces. Add potato and carrot for the last 15–20 minutes; cook until fork-tender, adding water as needed. Turn off the heat and rest 3 minutes before serving."
     ]
   }
 ]

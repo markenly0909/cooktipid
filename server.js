@@ -854,7 +854,7 @@ async function seedBuiltInRecipes() {
         update: { $setOnInsert: {
         slug, name: recipe.name, price: recipe.price, time: recipe.time,
         category: recipe.category, ingredients: recipe.ingredients, steps: recipe.steps,
-        directionsVersion: 2,
+        directionsVersion: recipe.directionsVersion || 2,
         desc: recipe.desc, difficulty: recipe.difficulty, emoji: recipe.emoji,
         imageUrl: "/images/" + slug + ".jpg", source: "built-in",
         authorName: "CookTipid kitchen", verified: true, reviewedAt: new Date()
@@ -869,13 +869,13 @@ async function seedBuiltInRecipes() {
   } else {
     console.log(`Built-in MongoDB recipe catalog is ready (${recipes.length} recipes).`);
   }
-  // Bring every built-in recipe up to the reviewed, detailed directions in the seed file.
-  // The version guard means this migration runs once and does not overwrite later edits.
+  // Apply reviewed direction updates once per recipe version without replacing newer edits.
   for (const recipe of recipes) {
     const slug = recipe.name.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const directionsVersion = recipe.directionsVersion || 2;
     await CommunityRecipe.updateOne(
-      { slug, source: "built-in", directionsVersion: { $ne: 2 } },
-      { $set: { steps: recipe.steps, directionsVersion: 2 } }
+      { slug, source: "built-in", directionsVersion: { $ne: directionsVersion } },
+      { $set: { steps: recipe.steps, directionsVersion } }
     );
   }
 }

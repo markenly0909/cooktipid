@@ -210,6 +210,13 @@ function App() {
     }
   }
 
+  function switchAuthMode(nextMode) {
+    document.querySelector(".auth-form")?.reset();
+    setAuthError("");
+    setRecoveryCodeNotice("");
+    setAuthMode(nextMode);
+  }
+
   async function savePreferences() {
     setProfileBusy(true); setProfileError("");
     try {
@@ -271,7 +278,7 @@ function App() {
             <strong>Save your new recovery code now:</strong><code>{recoveryCodeNotice}</code>
             <span>It is shown once and is needed to reset your password.</span>
           </div>}
-          <form className="auth-form" onSubmit={submitAuth}>
+          <form key={authMode} className="auth-form" onSubmit={submitAuth}>
             {authMode === "register" && <div className="field">
               <label htmlFor="auth-username">Username</label>
               <input id="auth-username" name="username" autoComplete="username" autoFocus required minLength="3" maxLength="24" pattern="[A-Za-z]+" title="Use letters only." placeholder="3–24 letters only" />
@@ -310,18 +317,14 @@ function App() {
             </button>
           </form>
           {authMode === "login" && <p className="auth-switch">
-            <button type="button" onClick={() => { setAuthMode("forgot"); setAuthError(""); setRecoveryCodeNotice(""); }}>Forgot password?</button>
+            <button type="button" onClick={() => switchAuthMode("forgot")}>Forgot password?</button>
           </p>}
           <p className="auth-switch">
             {authMode === "register" ? "Already have an account?" : authMode === "forgot" ? "Remembered it?" : "New to CookTipid?"}
             {" "}
             <button
               type="button"
-              onClick={() => {
-                setAuthError("");
-                setRecoveryCodeNotice("");
-                setAuthMode(authMode === "register" || authMode === "forgot" ? "login" : "register");
-              }}
+              onClick={() => switchAuthMode(authMode === "register" || authMode === "forgot" ? "login" : "register")}
             >
               {authMode === "register" || authMode === "forgot" ? "Log in" : "Register"}
             </button>
