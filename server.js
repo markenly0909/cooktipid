@@ -7,6 +7,8 @@ const rateLimit = require("express-rate-limit");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -24,14 +26,78 @@ if (!jwtSecret || jwtSecret.length < 32) {
 
 const userSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true, trim: true, maxlength: 48 },
+    username: { type: String, lowercase: true, trim: true, match: /^[a-z]{3,24}$/, unique: true, sparse: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true, select: false }
+    role: { type: String, enum: ["user", "admin"], default: "user" },
+    banned: { type: Boolean, default: false },
+    banReason: { type: String, default: "", maxlength: 300 },
+    preferences: {
+      ingredients: { type: [String], default: [] },
+      category: { type: String, default: "all" },
+      minPrice: { type: Number, default: 0 },
+      maxPrice: { type: Number, default: 500 }
+    },
+    bookmarks: [{ type: mongoose.Schema.Types.ObjectId, ref: "CookTipidCommunityRecipe" }],
+    passwordHash: { type: String, required: true, select: false },
+    recoveryCodeHash: { type: String, select: false }
   },
   { timestamps: true }
 );
 
 const User = mongoose.model("CookTipidUser", userSchema);
+
+const userBackupSchema = new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
+  event: { type: String, enum: ["registered", "deleted"], required: true },
+  snapshot: {
+    username: String,
+    email: String,
+    role: String,
+    status: String,
+    banned: Boolean,
+    preferences: mongoose.Schema.Types.Mixed,
+    bookmarks: [{ type: mongoose.Schema.Types.ObjectId }],
+    createdAt: Date,
+    updatedAt: Date
+  },
+  recordedAt: { type: Date, default: Date.now }
+}, { versionKey: false });
+userBackupSchema.index({ userId: 1, event: 1 }, { unique: true });
+let UserBackup;
+
+const communityRecipeSchema = new mongoose.Schema({
+  slug: { type: String, required: true, index: true },
+  name: { type: String, required: true, trim: true, maxlength: 80 },
+  price: { type: Number, required: true, min: 1, max: 500 },
+  time: { type: Number, required: true, min: 1, max: 600 },
+  prepTime: { type: Number, default: 0, min: 0, max: 600 },
+  servings: { type: Number, default: 1, min: 1, max: 100 },
+  category: { type: String, required: true, enum: ["breakfast", "lunch", "dinner", "merienda", "ulam", "gulay"] },
+  ingredients: { type: [String], required: true, validate: value => value.length > 0 },
+  steps: { type: [String], required: true, validate: value => value.length >= 3 },
+  directionsVersion: { type: Number, default: 1 },
+  desc: { type: String, default: "" },
+  tips: { type: String, default: "", maxlength: 2000 },
+  allergens: { type: [String], default: [] },
+  difficulty: { type: String, default: "Community recipe" },
+  emoji: { type: String, default: "🍽️" },
+  submittedBy: { type: mongoose.Schema.Types.ObjectId, ref: "CookTipidUser", default: null },
+  creatorSnapshot: { username: { type: String, default: "" }, email: { type: String, default: "" } },
+  authorName: { type: String, default: "CookTipid kitchen" },
+  isAnonymous: { type: Boolean, default: false },
+  imageUrl: { type: String, default: "" },
+  source: { type: String, enum: ["built-in", "community"], default: "community" },
+  verified: { type: Boolean, default: false },
+  rejected: { type: Boolean, default: false },
+  reviewedAt: { type: Date, default: null }
+}, { timestamps: true });
+const CommunityRecipe = mongoose.model("CookTipidCommunityRecipe", communityRecipeSchema);
+const recipeImageSchema = new mongoose.Schema({
+  contentType: { type: String, enum: ["image/jpeg", "image/png", "image/webp"], required: true },
+  data: { type: Buffer, required: true },
+  uploadedAt: { type: Date, default: Date.now }
+}, { versionKey: false });
+const RecipeImage = mongoose.model("CookTipidRecipeImage", recipeImageSchema);
 
 app.disable("x-powered-by");
 const trustProxyHops = Number(process.env.TRUST_PROXY || 0);
@@ -39,7 +105,7 @@ if (!Number.isInteger(trustProxyHops) || trustProxyHops < 0) {
   throw new Error("TRUST_PROXY must be a non-negative integer.");
 }
 if (trustProxyHops > 0) app.set("trust proxy", trustProxyHops);
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({ limit: "8mb" }));
 app.use(cookieParser());
 
 const authLimiter = rateLimit({
@@ -57,8 +123,9 @@ function asyncRoute(handler) {
 }
 
 function setSessionCookie(res, user) {
+  const displayName = user.username || String(user.email || "").split("@")[0] || "CookTipid member";
   const token = jwt.sign(
-    { sub: user.id, name: user.name, email: user.email },
+    { sub: user.id, name: displayName, username: user.username || "", email: user.email },
     jwtSecret,
     { expiresIn: "7d" }
   );
@@ -72,19 +139,333 @@ function setSessionCookie(res, user) {
 }
 
 function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email };
+  const email = String(user.email || "").toLowerCase();
+  const username = user.username || "";
+  return {
+    id: user.id, name: username || email.split("@")[0] || "CookTipid member", username,
+    email: user.email, isAdmin: user.role === "admin"
+  };
 }
 
-function validateCredentials({ name, email, password }, registering) {
-  if (registering && (typeof name !== "string" || !name.trim() || name.trim().length > 48)) {
-    return "Enter a name between 1 and 48 characters.";
+function signedInUser(req, res, next) {
+  const token = req.cookies[cookieName];
+  if (!token) return res.status(401).json({ error: "Log in to continue." });
+  try {
+    req.account = jwt.verify(token, jwtSecret);
+    User.findById(req.account.sub).select("banned").lean().then(account => {
+      if (!account) return res.status(401).json({ error: "Account not found. Please log in again." });
+      if (account.banned) return res.status(403).json({ error: "This account is suspended. Contact CookTipid support if you think this is a mistake." });
+      return next();
+    }).catch(next);
+  } catch (_error) {
+    return res.status(401).json({ error: "Your session expired. Please log in again." });
   }
-  if (
-    typeof email !== "string" ||
-    email.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-  ) {
-    return "Enter a valid email address.";
+}
+
+function adminUser(req, res, next) {
+  return signedInUser(req, res, () => {
+    User.findById(req.account.sub).select("role").then(account => {
+      if (!account || account.role !== "admin") return res.status(403).json({ error: "Admin access requires role admin in MongoDB." });
+      return next();
+    }).catch(next);
+  });
+}
+
+function newRecoveryCode() {
+  return crypto.randomBytes(6).toString("hex").toUpperCase();
+}
+
+function publicRecipe(recipe) {
+  const authorName = recipe.isAnonymous ? "Anonymous" : recipe.authorName;
+  return {
+    id: String(recipe._id || recipe.id), slug: recipe.slug, name: recipe.name, price: recipe.price, time: recipe.time,
+    category: recipe.category, ingredients: recipe.ingredients, steps: recipe.steps,
+    prepTime: recipe.prepTime || 0, servings: recipe.servings || 1,
+    tips: recipe.tips || "", allergens: recipe.allergens || [],
+    authorName, isAnonymous: Boolean(recipe.isAnonymous), verified: recipe.verified,
+    imageUrl: recipe.imageUrl, difficulty: recipe.source === "built-in" ? "Easy" : "Community recipe",
+    emoji: "🍽️", desc: recipe.desc || ""
+  };
+}
+
+app.get("/api/recipes", asyncRoute(async (_req, res) => {
+  const recipes = await CommunityRecipe.find({ verified: true }).sort({ source: 1, name: 1 }).limit(500);
+  res.json({ recipes: recipes.map(publicRecipe) });
+}));
+
+app.get("/api/recipe/:id", asyncRoute(async (req, res) => {
+  const query = mongoose.isValidObjectId(req.params.id)
+    ? { $or: [{ _id: req.params.id }, { slug: req.params.id }], verified: true }
+    : { slug: req.params.id, verified: true };
+  const recipe = await CommunityRecipe.findOne(query);
+  if (!recipe) return res.status(404).json({ error: "Recipe not found." });
+  return res.json({ recipe: publicRecipe(recipe) });
+}));
+
+app.get("/api/recipe-images/:id", asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).end();
+  const image = await RecipeImage.findById(req.params.id).select("contentType data").lean();
+  if (!image) return res.status(404).end();
+  res.set("Content-Type", image.contentType).set("X-Content-Type-Options", "nosniff").set("Cache-Control", "public, max-age=31536000, immutable").send(image.data);
+}));
+
+const allowedPreferenceIngredients = new Set([
+  "rice", "egg", "garlic", "onion", "tomato", "potato", "chicken", "pork", "tofu",
+  "canned sardines", "canned tuna", "malunggay", "kangkong", "pechay", "cabbage",
+  "carrot", "longganisa", "hotdog", "noodles", "mung beans", "eggplant", "banana",
+  "bean sprouts", "ginger", "misua", "pandesal"
+]);
+const allowedMealCategories = new Set(["all", "breakfast", "lunch", "dinner", "merienda", "ulam", "gulay"]);
+
+app.get("/api/profile", signedInUser, asyncRoute(async (req, res) => {
+  const account = await User.findById(req.account.sub)
+    .select("username email role createdAt preferences bookmarks")
+    .populate({ path: "bookmarks", match: { verified: true } });
+  if (!account) return res.status(404).json({ error: "Account not found." });
+  const created = await CommunityRecipe.find({ submittedBy: account._id }).sort({ createdAt: -1 }).limit(100).lean();
+  res.json({
+    user: { username: account.username || "", email: account.email, role: account.role, createdAt: account.createdAt },
+    preferences: account.preferences || { ingredients: [], category: "all", minPrice: 0, maxPrice: 500 },
+    bookmarks: (account.bookmarks || []).filter(Boolean).map(publicRecipe),
+    createdRecipes: created.map(recipe => ({ ...publicRecipe(recipe), reviewStatus: recipe.rejected ? "rejected" : recipe.verified ? "verified" : "pending" }))
+  });
+}));
+
+app.patch("/api/profile/preferences", signedInUser, asyncRoute(async (req, res) => {
+  const body = req.body || {};
+  const ingredients = Array.isArray(body.ingredients)
+    ? [...new Set(body.ingredients.map(item => String(item).toLowerCase().trim()).filter(item => allowedPreferenceIngredients.has(item)))].slice(0, 26)
+    : [];
+  const category = allowedMealCategories.has(body.category) ? body.category : "all";
+  const minPrice = Math.max(0, Math.min(500, Math.floor(Number(body.minPrice) || 0)));
+  const requestedMax = Number(body.maxPrice);
+  const maxPrice = Math.max(minPrice, Math.min(500, Math.floor(Number.isFinite(requestedMax) ? requestedMax : 500)));
+  const preferences = { ingredients, category, minPrice, maxPrice };
+  const account = await User.findByIdAndUpdate(req.account.sub, { $set: { preferences } }, { new: true })
+    .select("preferences").lean();
+  if (!account) return res.status(404).json({ error: "Account not found." });
+  res.json({ preferences: account.preferences });
+}));
+
+app.post("/api/profile/bookmarks/:id", signedInUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid recipe id." });
+  const recipeExists = await CommunityRecipe.exists({ _id: req.params.id, verified: true });
+  if (!recipeExists) return res.status(404).json({ error: "Verified recipe not found." });
+  const account = await User.findById(req.account.sub).select("bookmarks");
+  if (!account) return res.status(404).json({ error: "Account not found." });
+  const alreadySaved = (account.bookmarks || []).some(id => String(id) === req.params.id);
+  await User.updateOne({ _id: account._id }, alreadySaved
+    ? { $pull: { bookmarks: req.params.id } }
+    : { $addToSet: { bookmarks: req.params.id } });
+  res.json({ bookmarked: !alreadySaved });
+}));
+
+app.delete("/api/profile/account", signedInUser, asyncRoute(async (req, res) => {
+  const body = req.body || {};
+  if (typeof body.password !== "string" || !body.password) return res.status(400).json({ error: "Enter your password to delete your account." });
+  const account = await User.findById(req.account.sub).select("+passwordHash username email role preferences bookmarks createdAt updatedAt");
+  if (!account || !(await bcrypt.compare(body.password, account.passwordHash))) {
+    return res.status(401).json({ error: "Password is incorrect." });
+  }
+  if (account.role === "admin" && await User.countDocuments({ role: "admin" }) <= 1) {
+    return res.status(409).json({ error: "Assign another admin before deleting the only admin account." });
+  }
+  const backup = {
+    userId: account._id,
+    event: "deleted",
+    snapshot: { username: account.username || "", email: account.email, role: account.role, status: "deleted", preferences: account.preferences, bookmarks: account.bookmarks || [], createdAt: account.createdAt, updatedAt: account.updatedAt },
+    recordedAt: new Date()
+  };
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      await UserBackup.create([backup], { session });
+      await CommunityRecipe.updateMany({ submittedBy: account._id }, {
+        $set: {
+          creatorSnapshot: { username: account.username || "", email: account.email },
+          isAnonymous: true,
+          authorName: "Anonymous"
+        }
+      }, { session });
+      await User.deleteOne({ _id: account._id }, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+  res.clearCookie(cookieName, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
+  res.json({ message: "Account deleted. A password-free account status backup was saved." });
+}));
+
+app.post("/api/recipes", signedInUser, asyncRoute(async (req, res) => {
+  const body = req.body || {};
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const ingredients = Array.isArray(body.ingredients) ? body.ingredients.map(item => String(item).trim()).filter(Boolean) : [];
+  const steps = Array.isArray(body.steps) ? body.steps.map(item => String(item).trim()).filter(Boolean) : [];
+  const allergens = Array.isArray(body.allergens) ? body.allergens.map(item => String(item).trim()).filter(Boolean).slice(0, 20) : [];
+  const price = Number(body.price), time = Number(body.time), category = body.category;
+  const prepTime = Number(body.prepTime || 0), servings = Number(body.servings || 1);
+  const slug = name.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const author = await User.findById(req.account.sub).select("username email").lean();
+  if (!author) return res.status(401).json({ error: "Your account is no longer available. Please log in again." });
+  if (!name || name.length > 80 || !Number.isFinite(price) || price < 1 || price > 500 ||
+      !Number.isInteger(time) || time < 1 || time > 600 ||
+      !Number.isInteger(prepTime) || prepTime < 0 || prepTime > 600 || !Number.isInteger(servings) || servings < 1 || servings > 100 ||
+      !["breakfast", "lunch", "dinner", "merienda", "ulam", "gulay"].includes(category) ||
+      !ingredients.length || ingredients.length > 40 || ingredients.some(item => item.length > 80) ||
+      steps.length < 3 || steps.length > 20 || steps.some(step => step.length < 35 || step.length > 700) ||
+      typeof body.desc !== "string" || body.desc.trim().length < 20 || body.desc.length > 500 ||
+      (body.tips && (typeof body.tips !== "string" || body.tips.length > 2000))) {
+    return res.status(400).json({ error: "Add a description, recipe details, ingredients, and at least three detailed cooking steps." });
+  }
+  let imageUrl = "";
+  let uploadedImageId = null;
+  if (body.imageData) {
+    const match = typeof body.imageData === "string" && body.imageData.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) return res.status(400).json({ error: "Use a JPG, PNG, or WebP image." });
+    const imageBuffer = Buffer.from(match[2], "base64");
+    if (imageBuffer.length > 5 * 1024 * 1024) return res.status(413).json({ error: "Recipe images must be 5 MB or smaller." });
+    const signatures = { jpeg: imageBuffer[0] === 0xff && imageBuffer[1] === 0xd8, png: imageBuffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])), webp: imageBuffer.toString("ascii", 0, 4) === "RIFF" && imageBuffer.toString("ascii", 8, 12) === "WEBP" };
+    if (!signatures[match[1]]) return res.status(400).json({ error: "The selected file does not match its image type." });
+    const contentType = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" }[match[1]];
+    const savedImage = await RecipeImage.create({ contentType, data: imageBuffer });
+    uploadedImageId = savedImage._id;
+    imageUrl = "/api/recipe-images/" + savedImage.id;
+  }
+  let recipe;
+  try {
+    recipe = await CommunityRecipe.create({
+      slug: slug + "-" + Date.now().toString(36), name, price, time, prepTime, servings, category, ingredients, steps,
+      desc: body.desc.trim(), tips: String(body.tips || "").trim(), allergens, imageUrl,
+      source: "community",
+      submittedBy: req.account.sub,
+      creatorSnapshot: { username: author.username || "", email: author.email },
+      isAnonymous: body.anonymous === true,
+      authorName: body.anonymous === true ? "Anonymous" : String(author.username || "CookTipid member").slice(0, 48)
+    });
+  } catch (error) {
+    if (uploadedImageId) await RecipeImage.deleteOne({ _id: uploadedImageId });
+    throw error;
+  }
+  return res.status(201).json({ recipe: { ...publicRecipe(recipe), verified: false }, message: "Recipe submitted for review." });
+}));
+
+app.get("/api/recipes/review", asyncRoute(async (req, res) => {
+  if (!process.env.RECIPE_REVIEW_TOKEN || req.get("authorization") !== "Bearer " + process.env.RECIPE_REVIEW_TOKEN) {
+    return res.status(403).json({ error: "Recipe reviewer access is not configured or the token is invalid." });
+  }
+  const recipes = await CommunityRecipe.find({ verified: false, rejected: { $ne: true } }).sort({ createdAt: 1 }).limit(100);
+  return res.json({ recipes: recipes.map(publicRecipe) });
+}));
+
+app.patch("/api/recipes/:id/verify", asyncRoute(async (req, res) => {
+  if (!process.env.RECIPE_REVIEW_TOKEN || req.get("authorization") !== "Bearer " + process.env.RECIPE_REVIEW_TOKEN) {
+    return res.status(403).json({ error: "Recipe reviewer access is not configured or the token is invalid." });
+  }
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid recipe id." });
+  const recipe = await CommunityRecipe.findByIdAndUpdate(req.params.id,
+    { $set: { verified: true, reviewedAt: new Date() } }, { new: true });
+  if (!recipe) return res.status(404).json({ error: "Recipe not found." });
+  return res.json({ recipe: publicRecipe(recipe) });
+}));
+
+app.get("/api/admin/recipes/pending", adminUser, asyncRoute(async (_req, res) => {
+  const pending = await CommunityRecipe.find({ source: "community", verified: false, rejected: { $ne: true } })
+    .sort({ createdAt: 1 }).limit(100).populate("submittedBy", "username email");
+  res.json({ recipes: pending });
+}));
+
+app.post("/api/admin/recipes/:id/approve", adminUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid recipe id." });
+  const recipe = await CommunityRecipe.findOneAndUpdate(
+    { _id: req.params.id, source: "community", verified: false },
+    { $set: { verified: true, rejected: false, reviewedAt: new Date() } }, { new: true }
+  );
+  if (!recipe) return res.status(404).json({ error: "Pending recipe not found." });
+  res.json({ recipe: publicRecipe(recipe) });
+}));
+
+app.post("/api/admin/recipes/:id/reject", adminUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid recipe id." });
+  const recipe = await CommunityRecipe.findOneAndUpdate(
+    { _id: req.params.id, source: "community", verified: false },
+    { $set: { rejected: true, reviewedAt: new Date() } }, { new: true }
+  );
+  if (!recipe) return res.status(404).json({ error: "Pending recipe not found." });
+  res.json({ message: "Recipe rejected." });
+}));
+
+app.get("/api/admin/users", adminUser, asyncRoute(async (_req, res) => {
+  const users = await User.find().select("_id username email role banned banReason createdAt").sort({ createdAt: -1 }).limit(500).lean();
+  res.json({ users });
+}));
+
+app.get("/api/admin/users/:id", adminUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid account id." });
+  const account = await User.findById(req.params.id).select("_id username email role banned banReason preferences bookmarks createdAt updatedAt").populate({ path: "bookmarks", match: { verified: true } }).lean();
+  if (!account) return res.status(404).json({ error: "Account not found." });
+  const recipes = await CommunityRecipe.find({ submittedBy: account._id }).sort({ createdAt: -1 }).select("name category price verified rejected createdAt").lean();
+  res.json({ user: { ...account, bookmarks: (account.bookmarks || []).filter(Boolean).map(publicRecipe), recipes } });
+}));
+
+app.patch("/api/admin/users/:id/status", adminUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid account id." });
+  if (String(req.account.sub) === req.params.id) return res.status(400).json({ error: "You cannot suspend your own account." });
+  const banned = req.body?.banned;
+  const banReason = typeof req.body?.banReason === "string" ? req.body.banReason.trim().slice(0, 300) : "";
+  if (typeof banned !== "boolean") return res.status(400).json({ error: "Choose an account status." });
+  const account = await User.findByIdAndUpdate(req.params.id, { $set: { banned, banReason: banned ? banReason : "" } }, { new: true })
+    .select("_id username email role banned banReason createdAt").lean();
+  if (!account) return res.status(404).json({ error: "Account not found." });
+  res.json({ user: account });
+}));
+
+app.delete("/api/admin/users/:id", adminUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid account id." });
+  if (String(req.account.sub) === req.params.id) return res.status(400).json({ error: "Use the account deletion option in your own profile." });
+  const account = await User.findById(req.params.id).select("username email role banned preferences bookmarks createdAt updatedAt");
+  if (!account) return res.status(404).json({ error: "Account not found." });
+  if (account.role === "admin" && await User.countDocuments({ role: "admin" }) <= 1) return res.status(409).json({ error: "Assign another admin before deleting the only admin account." });
+  const backup = { userId: account._id, event: "deleted", snapshot: { username: account.username || "", email: account.email, role: account.role, status: "deleted by admin", banned: account.banned, preferences: account.preferences, bookmarks: account.bookmarks || [], createdAt: account.createdAt, updatedAt: account.updatedAt }, recordedAt: new Date() };
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      await UserBackup.create([backup], { session });
+      await CommunityRecipe.updateMany({ submittedBy: account._id }, { $set: { creatorSnapshot: { username: account.username || "", email: account.email }, isAnonymous: true, authorName: "Anonymous" }, $unset: { submittedBy: 1 } }, { session });
+      await User.deleteOne({ _id: account._id }, { session });
+    });
+  } finally { await session.endSession(); }
+  res.json({ message: "Account removed and password-free status backup saved." });
+}));
+
+app.patch("/api/admin/users/:id/role", adminUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid account id." });
+  const role = req.body?.role;
+  if (!["user", "admin"].includes(role)) return res.status(400).json({ error: "Role must be user or admin." });
+  if (String(req.account.sub) === req.params.id && role === "user") {
+    return res.status(400).json({ error: "You cannot remove your own admin role here." });
+  }
+  const account = await User.findByIdAndUpdate(req.params.id, { $set: { role } }, { new: true, runValidators: true })
+    .select("_id username email role createdAt").lean();
+  if (!account) return res.status(404).json({ error: "Account not found." });
+  res.json({ user: account });
+}));
+
+function validateCredentials(body, registering) {
+  const { email, password, username, confirmPassword } = body;
+  if (registering) {
+    if (typeof email !== "string" || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return "Enter a valid email address.";
+    }
+    if (typeof username !== "string" || !/^[a-z]{3,24}$/i.test(username.trim())) {
+      return "Username must contain 3–24 letters only.";
+    }
+    if (password !== confirmPassword) return "Password and confirmation do not match.";
+  } else {
+    const identifier = typeof body.identifier === "string" ? body.identifier.trim() : (typeof email === "string" ? email.trim() : "");
+    if (!identifier || identifier.length > 254 ||
+        (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier) && !/^[a-z]{3,24}$/i.test(identifier))) {
+      return "Enter your email or username.";
+    }
   }
   if (
     typeof password !== "string" ||
@@ -105,30 +486,43 @@ app.post(
     if (validationError) return res.status(400).json({ error: validationError });
 
     const email = body.email.trim().toLowerCase();
+    const username = body.username.trim().toLowerCase();
     // Check MongoDB before attempting to create the account so the website can
     // return a clear message when this email is already registered.
     const existingUser = await User.exists({ email });
     if (existingUser) {
       return res.status(409).json({ error: "An account with that email already exists." });
     }
+    if (await User.exists({ username })) {
+      return res.status(409).json({ error: "That username is already in use." });
+    }
+
+    const recoveryCode = newRecoveryCode();
 
     const user = new User({
-      name: body.name.trim(),
+      username,
       email,
-      passwordHash: await bcrypt.hash(body.password, 12)
+      passwordHash: await bcrypt.hash(body.password, 12),
+      recoveryCodeHash: await bcrypt.hash(recoveryCode, 10)
     });
 
     try {
       await user.save();
+      await UserBackup.create({
+        userId: user._id,
+        event: "registered",
+        snapshot: { username: user.username, email: user.email, role: user.role, status: "active", preferences: user.preferences, bookmarks: user.bookmarks || [], createdAt: user.createdAt, updatedAt: user.updatedAt }
+      });
     } catch (error) {
+      await User.deleteOne({ _id: user._id });
       if (error.code === 11000) {
-        return res.status(409).json({ error: "An account with that email already exists." });
+        return res.status(409).json({ error: "That email or username is already in use." });
       }
       throw error;
     }
 
     setSessionCookie(res, user);
-    return res.status(201).json({ user: publicUser(user) });
+    return res.status(201).json({ user: publicUser(user), recoveryCode });
   })
 );
 
@@ -140,25 +534,53 @@ app.post(
     const validationError = validateCredentials(body, false);
     if (validationError) return res.status(400).json({ error: validationError });
 
-    const user = await User.findOne({ email: body.email.trim().toLowerCase() }).select("+passwordHash");
+    const identifier = String(body.identifier || body.email || "").trim().toLowerCase();
+    const user = await User.findOne({ $or: [{ email: identifier }, { username: identifier }] })
+      .select("+passwordHash +recoveryCodeHash banned");
     if (!user || !(await bcrypt.compare(body.password, user.passwordHash))) {
       return res.status(401).json({ error: "Email or password is incorrect." });
     }
+    if (user.banned) return res.status(403).json({ error: "This account is suspended. Contact CookTipid support if you think this is a mistake." });
 
+    let recoveryCode = null;
+    if (!user.recoveryCodeHash) {
+      recoveryCode = newRecoveryCode();
+      user.recoveryCodeHash = await bcrypt.hash(recoveryCode, 10);
+      await user.save();
+    }
     setSessionCookie(res, user);
-    return res.json({ user: publicUser(user) });
+    return res.json({ user: publicUser(user), recoveryCode });
   })
 );
 
-app.get("/api/auth/me", (req, res) => {
+app.post("/api/auth/forgot-password", authLimiter, asyncRoute(async (req, res) => {
+  const body = req.body || {};
+  const identifier = typeof body.identifier === "string" ? body.identifier.trim().toLowerCase() : "";
+  const newPassword = body.newPassword;
+  const confirmPassword = body.confirmPassword;
+  if (!identifier || identifier.length > 254 || typeof body.recoveryCode !== "string" ||
+      typeof newPassword !== "string" || Buffer.byteLength(newPassword, "utf8") < 8 ||
+      Buffer.byteLength(newPassword, "utf8") > 72 || newPassword !== confirmPassword) {
+    return res.status(400).json({ error: "Enter your account email or username, recovery code, and matching new passwords (8–72 bytes)." });
+  }
+  const user = await User.findOne({ $or: [{ email: identifier }, { username: identifier }] }).select("+recoveryCodeHash");
+  if (!user || !user.recoveryCodeHash || !(await bcrypt.compare(body.recoveryCode.trim().toUpperCase(), user.recoveryCodeHash))) {
+    return res.status(400).json({ error: "Account details or recovery code are incorrect." });
+  }
+  const replacementCode = newRecoveryCode();
+  user.passwordHash = await bcrypt.hash(newPassword, 12);
+  user.recoveryCodeHash = await bcrypt.hash(replacementCode, 10);
+  await user.save();
+  return res.json({ message: "Password changed. Save your new recovery code.", recoveryCode: replacementCode });
+}));
+
+app.get("/api/auth/me", asyncRoute(async (req, res) => {
   const token = req.cookies[cookieName];
   if (!token) return res.json({ user: null });
 
+  let claims;
   try {
-    const claims = jwt.verify(token, jwtSecret);
-    return res.json({
-      user: { id: claims.sub, name: claims.name, email: claims.email }
-    });
+    claims = jwt.verify(token, jwtSecret);
   } catch (_error) {
     res.clearCookie(cookieName, {
       httpOnly: true,
@@ -168,7 +590,13 @@ app.get("/api/auth/me", (req, res) => {
     });
     return res.json({ user: null });
   }
-});
+  const user = await User.findById(claims.sub).select("username email role banned");
+  if (!user || user.banned) {
+    res.clearCookie(cookieName, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
+    return res.json({ user: null });
+  }
+  return res.json({ user: publicUser(user) });
+}));
 
 app.post("/api/auth/logout", (_req, res) => {
   res.clearCookie(cookieName, {
@@ -190,11 +618,25 @@ app.get("/", (_req, res) => {
 app.get("/styles.css", (_req, res) => {
   res.sendFile(path.join(__dirname, "styles.css"));
 });
+app.get("/favicon.svg", (_req, res) => {
+  res.set("Cache-Control", "no-cache, no-store, must-revalidate");
+  res.type("image/svg+xml").sendFile(path.join(__dirname, "public", "favicon.svg"));
+});
+app.get("/recipe.html", (_req, res) => {
+  res.sendFile(path.join(__dirname, "recipe.html"));
+});
+app.get("/create-recipe.html", (_req, res) => {
+  res.sendFile(path.join(__dirname, "create-recipe.html"));
+});
+app.use("/images", express.static(path.join(__dirname, "public", "images"), { dotfiles: "deny", maxAge: "1d" }));
 app.use("/src", express.static(path.join(__dirname, "src"), { dotfiles: "deny" }));
 
 app.use((error, _req, res, _next) => {
   if (error.type === "entity.parse.failed") {
     return res.status(400).json({ error: "Request body must be valid JSON." });
+  }
+  if (error.type === "entity.too.large") {
+    return res.status(413).json({ error: "The submitted data is too large. Recipe photos must be 5 MB or smaller." });
   }
   console.error("Request failed:", error.name || "Error");
   return res.status(500).json({ error: "Something went wrong. Please try again." });
@@ -202,13 +644,90 @@ app.use((error, _req, res, _next) => {
 
 async function start() {
   await mongoose.connect(process.env.MONGODB_URI);
+  const backupDbName = (process.env.MONGODB_BACKUP_DB || "cooktipid_backups").trim();
+  if (!/^[A-Za-z0-9_-]{1,63}$/.test(backupDbName)) throw new Error("MONGODB_BACKUP_DB must be a simple database name.");
+  UserBackup = mongoose.connection.useDb(backupDbName, { useCache: true })
+    .model("CookTipidUserBackup", userBackupSchema, "userbackups");
+  await UserBackup.init();
   await User.init();
+  // Older registrations saved the same identity in both fields. Keep username as the sole stored name.
+  await User.collection.updateMany(
+    { username: { $exists: true }, name: { $exists: true } },
+    { $unset: { name: "" } }
+  );
+  await User.updateMany({ role: { $exists: false } }, { $set: { role: "user" } });
+  const oldAccounts = await User.find().select("username email role preferences bookmarks createdAt updatedAt").lean();
+  if (oldAccounts.length) await UserBackup.bulkWrite(oldAccounts.map(account => ({
+    updateOne: {
+      filter: { userId: account._id, event: "registered" },
+      update: { $setOnInsert: { userId: account._id, event: "registered", snapshot: {
+        username: account.username || "", email: account.email, role: account.role || "user", status: "active",
+        preferences: account.preferences || { ingredients: [], category: "all", minPrice: 0, maxPrice: 500 }, bookmarks: account.bookmarks || [],
+        createdAt: account.createdAt, updatedAt: account.updatedAt
+      } } },
+      upsert: true
+    }
+  })), { ordered: false });
+  await CommunityRecipe.updateMany({ source: { $exists: false } }, { $set: { source: "community" } });
+  await seedBuiltInRecipes();
   app.listen(port, () => {
     console.log(`CookTipid is listening on port ${port}.`);
   });
 }
 
+async function seedBuiltInRecipes() {
+  // Add any missing initial recipes without overwriting database edits to existing recipes.
+  const recipes = JSON.parse(fs.readFileSync(path.join(__dirname, "recipe-seed.json"), "utf8"));
+  const operations = recipes.map(recipe => {
+    const slug = recipe.name.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return {
+      updateOne: {
+        filter: { slug, source: "built-in" },
+        update: { $setOnInsert: {
+        slug, name: recipe.name, price: recipe.price, time: recipe.time,
+        category: recipe.category, ingredients: recipe.ingredients, steps: recipe.steps,
+        directionsVersion: 2,
+        desc: recipe.desc, difficulty: recipe.difficulty, emoji: recipe.emoji,
+        imageUrl: "/images/" + slug + ".jpg", source: "built-in",
+        authorName: "CookTipid kitchen", verified: true, reviewedAt: new Date()
+        } },
+        upsert: true
+      }
+    };
+  });
+  const result = await CommunityRecipe.bulkWrite(operations);
+  if (result.upsertedCount) {
+    console.log(`Added ${result.upsertedCount} built-in recipes to MongoDB; ${recipes.length} are in the seed catalog.`);
+  } else {
+    console.log(`Built-in MongoDB recipe catalog is ready (${recipes.length} recipes).`);
+  }
+  for (const name of ["Pancit Canton Gulay", "Sardinas with Misua", "Pritong Itlog at Kamatis", "Banana Turon", "Pandesal Pizza"]) {
+    const recipe = recipes.find(item => item.name === name);
+    if (!recipe) continue;
+    const slug = name.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    await CommunityRecipe.updateOne({ slug, source: "built-in", directionsVersion: { $ne: 2 } }, { $set: { steps: recipe.steps, directionsVersion: 2 } });
+  }
+}
+
 start().catch((error) => {
+  const sanitize = value => String(value || "")
+    .replace(/(mongodb(?:\+srv)?:\/\/)[^@\s/]+@/gi, "$1<redacted>@")
+    .replace(/(password|passwd|pwd)=([^&\s]+)/gi, "$1=<redacted>");
+  const safeMessage = sanitize(error.message);
   console.error("Could not start CookTipid:", error.name || "database connection error");
+  if (safeMessage) console.error(safeMessage);
+  if (error.name === "MongooseServerSelectionError") {
+    const servers = error.reason && error.reason.servers;
+    if (servers && typeof servers[Symbol.iterator] === "function") {
+      for (const [address, server] of servers) {
+        const cause = server && server.error;
+        const detail = cause
+          ? `${cause.name || cause.codeName || "connection error"}${cause.code ? ` (${cause.code})` : ""}${cause.message ? `: ${sanitize(cause.message)}` : ""}`
+          : (server && server.type) || "unavailable";
+        console.error(`MongoDB node ${address}: ${detail}`);
+      }
+    }
+    console.error("If nodes show authentication failed, check the database username/password in .env. If they show timeout or TLS errors, check Atlas Network Access, VPN/firewall, and cluster status.");
+  }
   process.exitCode = 1;
 });

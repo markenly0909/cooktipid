@@ -1,11 +1,11 @@
 # CookTipid account setup
 
-The site uses a Node.js/Express API for account registration, login, and logout. The API connects to the MongoDB deployment you provide; it does not create or provision a MongoDB server or cluster.
-Visitors must log in or register before the app content is shown. Logging out returns them to the full-screen account page.
+The site uses a Node.js/Express API for account registration, login, logout, and community recipes. The API connects to the MongoDB deployment you provide; it does not create or provision a MongoDB server or cluster.
+Visitors must log in or register before the app content is shown. Registration asks for one username made of 3–24 letters only and requires matching password and confirmation fields. MongoDB stores that username as the account name; it no longer stores a duplicate `name` field. Logging out asks for confirmation.
 
 ## Run locally
 
-1. Install Node.js 20.19 or newer.
+1. Install a MongoDB-driver-supported Node.js version: 20.19+, 22.x, or 24.x. Node.js 26 is not listed in the compatibility table for this project's MongoDB driver.
 2. Copy `.env.example` to `.env`.
 3. Set `MONGODB_URI` to your MongoDB connection string. The database name can be part of the URI; use a MongoDB database user with access to that database.
 4. Replace `JWT_SECRET` with a random secret of at least 32 characters. Keep `.env` private and never commit it.
@@ -18,7 +18,39 @@ Visitors must log in or register before the app content is shown. Logging out re
 
 6. Open `http://localhost:3000`.
 
-The application creates a `cooktipidusers` collection and a unique email index in the database named by your connection string when it starts. This is application data setup only; it does not provision a MongoDB server or cluster.
+The application creates a `cooktipidusers` collection and a `cooktipidcommunityrecipes` collection in the database named by your connection string when it starts. On the first start with an empty built-in recipe catalog, it imports the setup catalogue in `recipe-seed.json` into MongoDB. The seed file is only for initial database setup; afterward the app reads its recipe catalog and recipe pages from MongoDB. Community recipes are stored as pending review by default. Only recipes approved through the reviewer API appear in the public catalog.
+
+User account status snapshots are stored in a separate `cooktipid_backups` MongoDB database by default, in its `userbackups` collection. Registration and account deletion each create a snapshot of username, email, role/status, preferences, bookmarks, and dates. Password and recovery-code hashes are never backed up. Existing accounts receive a registration snapshot the next time the server starts. Set `MONGODB_BACKUP_DB` to use another database name. The MongoDB database user needs write access to both databases. In Atlas, add a `readWrite` database role for the backup database to the application database user. Account deletion uses a MongoDB transaction so the account and its deletion snapshot change together; use an Atlas replica set or another transaction-capable MongoDB deployment. A deleted user's community recipes remain in the catalog but display as anonymous; admins can still see the archived submitter details when reviewing them.
+
+## Recipe photos
+
+Put JPG files for built-in recipes in `public/images/`. MongoDB stores the recipe's image URL, while the JPG itself is served as a static file by the app. Built-in recipes use the lowercase recipe name with hyphens as the filename, for example `public/images/adobong-manok.jpg` is served at `/images/adobong-manok.jpg`. Use `.jpg` filenames with lowercase letters, numbers, and hyphens. Community photos are uploaded through the dedicated recipe form and stored as image data in MongoDB's recipe image collection; their filenames do not need to match the recipe name.
+
+For page backgrounds, put `login-background.jpg` and `main-background.jpg` in the same folder. The CSS uses the first on the login/register screen and the second on the signed-in main page and full-recipe page. The full-recipe view places a readable white panel above the background. To change either filename, edit its `url(...)` in `styles.css`. A light overlay is included to help keep text readable.
+
+If the project is deployed, include the built-in JPG files in the deployed project's `public/images/` folder too. A MongoDB record cannot display a built-in image file that is missing from the app's static image folder.
+
+The recipe card opens a side panel. Its **View Full Recipe** link opens `recipe.html`, which loads the full recipe record from MongoDB.
+
+## Community recipes and review
+
+Logged-in users can open the separate **Share a meal** page at `/create-recipe.html`. It collects a description, meal type, estimated serving cost, servings, prep and cooking time, ingredient amounts, detailed cooking steps, allergen notes, optional tips, optional anonymity, and an optional JPG/PNG/WebP photo up to 5 MB. The recipe record and photo bytes are stored in MongoDB. Submissions are tied to the account that shared them and stay private until reviewed.
+
+Set a long random `RECIPE_REVIEW_TOKEN` in the server environment. Keep it private. A reviewer can list pending recipes with `GET /api/recipes/review` and approve one with `PATCH /api/recipes/{id}/verify`, sending `Authorization: Bearer <token>`. Approved recipes are marked “Verified” in the catalog. Configure this token in the deployment environment; it is not sent to the browser.
+
+The recipe form asks contributors to include ingredient amounts, heat levels, cooking times, and doneness cues. Shared recipes require at least three detailed steps, each 35–700 characters, and remain private until an admin checks and approves them. Directions are guidance; cooks should follow package instructions and safe doneness temperatures for their ingredients.
+
+## Password recovery
+
+Email-only password resets are unsafe because anyone who knows an email address could take over that account. Since this project does not send email, it uses a recovery code instead. The code is generated at registration (or the next login for an older account that has no code), shown once, and stored only as a hash. Save it somewhere private. The Forgot password form asks for the account email or username, recovery code, and matching new password fields. A successful reset rotates the code and displays the replacement once. Login and reset attempts are rate limited.
+
+## Admin panel
+
+Choose the initial admin in MongoDB Atlas Data Explorer: open your app database's `cooktipidusers` collection, edit the chosen user's document, and set `role` to the string `admin`. Admin access is determined only by this MongoDB role; email domains do not grant or restrict it. All newly registered accounts default to `role: "user"`. Once logged in as an admin, use **Admin control → Registered users** to change accounts between `user` and `admin`. Only a logged-in account whose current MongoDB role is `admin` sees **Admin control** or can call admin endpoints.
+
+The panel lists pending community recipes with their photo, ingredients, directions, and submitter account, plus approve/reject buttons. Its Registered users tab lets admins inspect profile preferences, bookmarks, submitted recipes, and join dates; change roles; suspend/restore accounts; or delete accounts. Suspended accounts cannot log in or use signed-in endpoints. Admin deletion saves a password-free status backup and anonymizes the user's submitted recipes. Admin roles and suspension status are stored in MongoDB with user documents.
+
+Users can save pantry, meal-type, and budget preferences in their account. The recipe list uses these saved choices to filter meals; every selected pantry ingredient must be present in a matching recipe. **My cookbook** shows account information, saved recipe bookmarks, and the user's submitted recipes. Community recipe authors can choose to appear anonymous publicly; admins still see the submitter's account details in the review panel.
 
 ## Deploy
 

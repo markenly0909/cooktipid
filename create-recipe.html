@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf2">
+  <title>Share a Community Recipe — CookTipid</title>
+  <link rel="stylesheet" href="/styles.css?v=backgrounds-2">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=ct-1">
+  <style>
+    .submission-wrap{max-width:900px;padding:40px 0 72px}.submission-card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(22px,5vw,48px);box-shadow:var(--shadow)}
+    .submission-card h1{margin:.3em 0}.submission-intro{color:var(--muted);max-width:680px}.submission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:28px}.submission-grid .field{margin:0}.submission-grid .wide{grid-column:1/-1}.submission-grid textarea{min-height:120px}.submission-grid .steps-area{min-height:210px}.image-preview{display:none;max-width:100%;max-height:320px;object-fit:contain;border-radius:14px;border:1px solid var(--line);margin-top:12px}.submission-actions{display:flex;align-items:center;gap:16px;margin-top:24px;flex-wrap:wrap}.submission-notice{min-height:24px;color:var(--green-dark)}.form-help{font-size:.9rem;color:var(--muted);margin:4px 0 0}.ingredient-lines{min-height:145px}.submission-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.submission-header .brand{font-weight:800;color:var(--green-dark)}
+    @media(max-width:650px){.submission-grid{grid-template-columns:1fr}.submission-grid .wide{grid-column:auto}.submission-wrap{padding-top:22px}}
+  </style>
+</head>
+<body class="recipe-page">
+  <header class="topbar"><div class="wrap nav"><a class="brand" href="/" aria-label="CookTipid home"><span>COOK<span>TIPID</span></span></a><a class="text-link" href="/">← Back to meals</a></div></header>
+  <main class="wrap submission-wrap">
+    <section class="submission-card">
+      <span class="eyebrow">Community cookbook · Admin review required</span>
+      <h1>Share your recipe</h1>
+      <p class="submission-intro">Add enough detail for another home cook to make your meal safely and successfully. Your submission stays private until an admin reviews it. Public anonymity is optional; admins can still see the account that submitted it.</p>
+      <form id="recipe-form">
+        <div class="submission-grid">
+          <div class="field"><label for="name">Recipe name</label><input id="name" name="name" required maxlength="80" placeholder="e.g. Garlic kangkong with egg"></div>
+          <div class="field"><label for="category">Meal type</label><select id="category" name="category" required><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner" selected>Dinner</option><option value="merienda">Merienda</option><option value="ulam">Ulam</option><option value="gulay">Gulay</option></select></div>
+          <div class="field wide"><label for="desc">Short description</label><textarea id="desc" name="desc" required minlength="20" maxlength="500" placeholder="Describe the flavor, texture, and what makes this dish useful or special."></textarea></div>
+          <div class="field"><label for="price">Estimated cost per serving (₱)</label><input id="price" name="price" type="number" min="1" max="500" required placeholder="75"></div>
+          <div class="field"><label for="servings">Number of servings</label><input id="servings" name="servings" type="number" min="1" max="100" value="2" required></div>
+          <div class="field"><label for="prepTime">Prep time (minutes)</label><input id="prepTime" name="prepTime" type="number" min="0" max="600" value="10" required></div>
+          <div class="field"><label for="time">Cooking time (minutes)</label><input id="time" name="time" type="number" min="1" max="600" required placeholder="25"></div>
+          <div class="field wide"><label for="ingredients">Ingredients and amounts (one per line)</label><textarea class="ingredient-lines" id="ingredients" name="ingredients" required placeholder="2 cups cooked rice&#10;2 eggs&#10;3 cloves garlic, minced&#10;1 tablespoon cooking oil"></textarea><p class="form-help">Include amounts and useful preparation notes for each ingredient.</p></div>
+          <div class="field wide"><label for="steps">Detailed cooking steps (one step per paragraph)</label><textarea class="steps-area" id="steps" name="steps" required placeholder="For each step, include quantities, heat level, approximate time, and how to tell when it is done."></textarea><p class="form-help">At least 3 steps, 35–700 characters each. Include safe doneness cues where relevant.</p></div>
+          <div class="field wide"><label for="allergens">Allergens (optional, comma-separated)</label><input id="allergens" name="allergens" maxlength="500" placeholder="egg, fish, soy, peanuts"></div>
+          <div class="field wide"><label for="tips">Cooking tips or substitutions (optional)</label><textarea id="tips" name="tips" maxlength="2000" placeholder="Share storage advice, substitutions, or ways to adjust the flavor."></textarea></div>
+          <div class="field wide"><label for="image">Recipe photo (optional, JPG/PNG/WebP up to 5 MB)</label><input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"><img id="preview" class="image-preview" alt="Selected recipe preview"></div>
+          <label class="anonymous-choice wide"><input type="checkbox" name="anonymous"> Show my recipe as anonymous to other users</label>
+        </div>
+        <div class="submission-actions"><button id="submit" class="primary-btn" type="submit">Send recipe for admin review →</button><a href="/">Cancel</a></div>
+        <p id="notice" class="submission-notice" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById("recipe-form");
+    const notice = document.getElementById("notice");
+    const submitButton = document.getElementById("submit");
+    const imageInput = document.getElementById("image");
+    const preview = document.getElementById("preview");
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files[0];
+      preview.style.display = "none";
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) { notice.textContent = "Choose an image 5 MB or smaller."; imageInput.value = ""; return; }
+      preview.src = URL.createObjectURL(file); preview.style.display = "block"; notice.textContent = "";
+    });
+    const readImage = file => new Promise((resolve, reject) => {
+      if (!file) return resolve("");
+      const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error("Could not read the selected image.")); reader.readAsDataURL(file);
+    });
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); notice.textContent = ""; submitButton.disabled = true; submitButton.textContent = "Sending for review…";
+      try {
+        const data = new FormData(form);
+        const steps = String(data.get("steps")).split(/\n\s*\n|\r?\n/).map(s => s.trim()).filter(Boolean);
+        const ingredients = String(data.get("ingredients")).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const imageData = await readImage(imageInput.files[0]);
+        const response = await fetch("/api/recipes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+          name: String(data.get("name")).trim(), desc: String(data.get("desc")).trim(), price: Number(data.get("price")), time: Number(data.get("time")), prepTime: Number(data.get("prepTime")), servings: Number(data.get("servings")), category: data.get("category"), ingredients, steps,
+          allergens: String(data.get("allergens") || "").split(",").map(s => s.trim()).filter(Boolean), tips: String(data.get("tips") || "").trim(), imageData, anonymous: data.get("anonymous") === "on"
+        }) });
+        const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not submit recipe.");
+        form.reset(); preview.removeAttribute("src"); preview.style.display = "none"; notice.textContent = "Recipe sent. It will appear after an admin approves it.";
+      } catch (error) { notice.textContent = error.message || "Could not submit recipe."; }
+      finally { submitButton.disabled = false; submitButton.textContent = "Send recipe for admin review →"; }
+    });
+    fetch("/api/auth/me").then(r => r.ok ? r.json() : Promise.reject()).then(result => { if (!result.user) throw new Error("Sign in required"); }).catch(() => { form.hidden = true; notice.innerHTML = 'Please <a href="/">log in</a> before submitting a community recipe.'; });
+  </script>
+</body>
+</html>

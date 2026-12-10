@@ -121,6 +121,12 @@
       padding: 64px 0 42px;
       overflow: hidden;
     }
+    .main-page {
+      background:
+        linear-gradient(rgba(255, 250, 242, .72), rgba(255, 250, 242, .82)),
+        url("/images/main-background.jpg?v=2") center / cover no-repeat;
+      background-attachment: fixed;
+    }
     .hero-grid {
       display: grid;
       grid-template-columns: 1.1fr .9fr;
@@ -322,10 +328,33 @@
     }
     .filters {
       display: grid;
-      grid-template-columns: minmax(190px, 1fr) auto auto;
+      grid-template-columns: minmax(190px, 1fr) minmax(220px, auto) auto;
       gap: 11px;
       margin-bottom: 22px;
     }
+    .budget-range {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 220px;
+      margin: 0;
+      padding: 5px 10px 7px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+    .budget-range legend { padding: 0 4px; color: var(--muted); font-size: 11px; }
+    .budget-range label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; }
+    .budget-range input {
+      width: 66px;
+      height: 31px;
+      padding: 0 6px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--ink);
+      background: #fff;
+    }
+    .budget-range input:focus { outline: 2px solid #91b389; }
     .search-box {
       position: relative;
     }
@@ -382,6 +411,16 @@
       background: linear-gradient(135deg, #f8eedb, #eef2df);
       font-size: 66px;
     }
+    .recipe-visual > img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 8px;
+      background: rgba(255, 255, 255, .24);
+    }
+    .recipe-visual > span[aria-hidden="true"] { font-size: 4rem; }
     .recipe-card:nth-child(3n + 2) .recipe-visual {
       background: linear-gradient(135deg, #f6e8df, #f3edda);
     }
@@ -416,6 +455,18 @@
       text-transform: uppercase;
       letter-spacing: .07em;
     }
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #176b46;
+      background: #e3f4e9;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: .75rem;
+      font-weight: 700;
+    }
+    .review-note { grid-column: 1 / -1; margin: 0; color: #59635a; font-size: .9rem; }
     .time {
       color: #889189;
       font-size: 12px;
@@ -441,6 +492,7 @@
     }
     .card-bottom {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
@@ -566,6 +618,50 @@
       color: var(--ink);
       box-shadow: 0 25px 90px #15251c45;
     }
+    .recipe-panel-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(22, 31, 25, .45);
+      display: flex;
+      justify-content: flex-end;
+    }
+    .recipe-panel {
+      position: relative;
+      width: min(440px, 100%);
+      height: 100%;
+      overflow-y: auto;
+      padding: 34px 28px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      animation: panel-in .22s ease-out;
+    }
+    @keyframes panel-in { from { transform: translateX(30px); opacity: .7; } to { transform: translateX(0); opacity: 1; } }
+    .panel-close { position: sticky; top: 0; float: right; z-index: 1; }
+    .panel-image { display: block; width: 100%; height: 170px; object-fit: contain; background: #f6f3ea; border-radius: 18px; margin: 18px 0; }
+    .full-recipe-link { display: inline-flex; margin-top: 16px; text-decoration: none; }
+    .full-recipe { max-width: 850px; margin-top: 28px; margin-bottom: 64px; padding: 34px clamp(20px, 5vw, 54px) 54px; border: 1px solid rgba(47, 112, 72, .12); border-radius: 28px; background: rgba(255, 255, 255, .94); box-shadow: 0 18px 55px rgba(35, 54, 37, .16); backdrop-filter: blur(5px); }
+    .full-recipe h1 { margin: 12px 0; font-size: clamp(2rem, 5vw, 3rem); }
+    .full-recipe h2 { margin-top: 32px; }
+    .full-recipe li { margin: 10px 0; line-height: 1.65; }
+    .full-recipe-image { display: block; width: 100%; height: clamp(180px, 38vw, 360px); object-fit: contain; background: #f6f3ea; border-radius: 24px; margin-bottom: 24px; }
+    .full-recipe-meta { font-weight: 700; color: var(--green-dark); }
+    .recipe-page { min-height: 100vh; background: linear-gradient(rgba(255, 250, 242, .74), rgba(255, 250, 242, .84)), url("/images/main-background.jpg?v=2") center / cover fixed no-repeat; }
+    .recipe-author { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .bookmark-button { border: 0; padding: 6px 2px; background: transparent; color: var(--green); font-weight: 750; cursor: pointer; white-space: nowrap; }
+    .bookmark-button:disabled { opacity: .55; cursor: wait; }
+    .profile-summary, .profile-recipe { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .profile-summary span, .profile-summary small, .profile-recipe small { color: var(--muted); }
+    .profile-tabs { margin: 14px 0; }
+    .profile-recipe > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .profile-recipe a { color: var(--green); font-weight: 750; }
+    .delete-account-form { display: grid; gap: 9px; margin-top: 32px; padding: 16px; border: 1px solid #efd1c8; border-radius: 16px; background: #fff8f5; }
+    .delete-account-form h3, .delete-account-form p { margin: 0; }
+    .delete-account-form p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .delete-account-form input { min-height: 42px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; }
+    .danger-button { border: 0; border-radius: 999px; padding: 11px 15px; color: white; background: #a33d2d; font-weight: 750; cursor: pointer; }
+    .danger-button:disabled { opacity: .6; }
+    .anonymous-choice { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 14px; }
     dialog::backdrop {
       background: rgba(22, 36, 27, .48);
       backdrop-filter: blur(3px);
@@ -625,6 +721,8 @@
       place-items: center;
       padding: 24px;
       background:
+        linear-gradient(rgba(255, 250, 242, .58), rgba(255, 250, 242, .68)),
+        url("/images/login-background.jpg?v=2") center / cover no-repeat,
         radial-gradient(circle at 15% 15%, #f5dfb966, transparent 30%),
         radial-gradient(circle at 85% 85%, #e7f2d5, transparent 32%),
         var(--cream);
@@ -700,6 +798,37 @@
       background: transparent;
       font-weight: 800;
     }
+    .recovery-notice {
+      display: grid;
+      gap: 7px;
+      padding: 12px 14px;
+      border: 1px solid #c5dfbd;
+      border-radius: 12px;
+      background: #f1f8ed;
+      color: var(--green-dark);
+      font-size: 13px;
+    }
+    .recovery-notice code { width: fit-content; padding: 6px 9px; background: #fff; border-radius: 6px; font-size: 16px; letter-spacing: .12em; }
+    .recovery-main { margin-top: 14px; margin-bottom: 14px; }
+    .admin-backdrop { z-index: 120; }
+    .admin-panel { width: min(650px, 100%); }
+    .admin-tabs { display: flex; gap: 8px; margin: 18px 0; }
+    .admin-tabs button, .admin-actions .auth-button {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      background: white;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .admin-tabs button.active { border-color: var(--green); background: #eff6eb; color: var(--green-dark); font-weight: 700; }
+    .admin-recipe, .admin-user { margin: 12px 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    .admin-recipe h3 { margin: 0 0 8px; }
+    .admin-recipe li { margin: 7px 0; line-height: 1.5; }
+    .admin-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+    .admin-users { display: grid; gap: 8px; }
+    .admin-user { display: grid; gap: 4px; margin: 0; }
+    .admin-user small, .admin-user span { color: var(--muted); }
     .toast {
       position: fixed;
       z-index: 10;
@@ -813,6 +942,8 @@
         min-width: 0;
         font-size: 13px;
       }
+      .budget-range { min-width: 0; gap: 5px; padding-inline: 6px; }
+      .budget-range input { width: 54px; }
       .recipe-grid {
         gap: 11px;
       }
