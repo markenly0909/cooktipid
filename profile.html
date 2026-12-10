@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#fffaf2">
+  <title>My CookTipid Profile</title><link rel="stylesheet" href="/styles.css?v=backgrounds-2"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=ct-1">
+  <style>
+    .profile-page{min-height:100vh;padding:30px 0 70px}.profile-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start}.profile-menu,.profile-content{background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}.profile-menu{padding:16px;position:sticky;top:84px}.profile-menu h2{font-size:1.1rem}.profile-menu button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-weight:700;cursor:pointer}.profile-menu button.active,.profile-menu button:hover{background:#eef5e9;color:var(--green-dark)}.profile-content{padding:clamp(20px,4vw,38px);min-height:460px}.profile-view[hidden],.profile-subview[hidden]{display:none}.profile-user{padding:20px;background:#f5f8f0;border-radius:16px;margin:20px 0}.profile-user strong,.profile-user span,.profile-user small{display:block}.profile-user span,.profile-user small{color:var(--muted)}.profile-bio{white-space:pre-wrap;margin:12px 0}.profile-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.profile-message{min-height:24px;color:var(--green-dark)}.profile-message.error{color:#9c3028}.profile-list{display:grid;gap:12px}.profile-entry,.admin-entry{padding:15px;border:1px solid var(--line);border-radius:13px;background:#fff}.profile-entry small,.admin-entry small{display:block;color:var(--muted);margin:5px 0}.profile-entry a,.admin-entry a{color:var(--green-dark);font-weight:750}.profile-danger{margin-top:35px;padding:17px;border:1px solid #efd1c8;border-radius:16px;background:#fff8f5}.profile-danger h3,.profile-danger p{margin-top:0}.profile-danger p{color:var(--muted)}.profile-toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.profile-toolbar input,.profile-toolbar select{min-height:42px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:#fff}.account-form{display:grid;gap:13px;max-width:650px}.account-form .field{margin:0}.account-form h3{margin:20px 0 0}.password-control{display:flex;gap:8px}.password-control input{flex:1;min-width:0}.password-toggle{border:1px solid #b7cdb0;border-radius:10px;background:white;color:var(--green-dark);padding:7px 11px;font-weight:700}.profile-danger input{display:block;width:100%;margin:8px 0 14px;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:10px}.admin-entry h3{margin:.1em 0}.admin-entry img{max-width:100%;max-height:240px;object-fit:contain;border-radius:12px}.admin-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.admin-users{display:grid;gap:10px}.admin-detail{margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#f8faf5}.admin-detail[hidden]{display:none}.admin-link{margin-top:10px!important;border:1px solid #cbdcbe!important;color:var(--green-dark)!important}.planner-week{display:grid;gap:14px}.planner-day{padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff}.planner-day h3{margin:0}.planner-day-header,.planner-day-total,.planner-week-total{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.planner-day-header small,.planner-cost{color:var(--muted)}.planner-meals{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;margin:14px 0}.planner-slot{display:grid;gap:7px;padding:12px;background:#f7f9f3;border-radius:12px}.planner-slot label{font-weight:700}.planner-slot select,.planner-slot input{width:100%;min-height:40px;padding:8px;border:1px solid var(--line);border-radius:9px;background:white}.planner-week-total{margin-top:18px;padding:16px;background:#edf5e8;border-radius:14px;font-weight:800}.planner-private{padding:10px 13px;background:#f5f8f0;border-radius:10px;color:var(--green-dark)}
+    @media(max-width:700px){.profile-layout{grid-template-columns:1fr}.profile-menu{position:static;display:flex;gap:4px;overflow:auto}.profile-menu h2{display:none}.profile-menu button{white-space:nowrap;width:auto}.profile-page{padding-top:18px}}
+  </style>
+</head>
+<body class="recipe-page">
+  <header class="topbar"><div class="wrap nav"><a class="brand" href="/" aria-label="CookTipid home"><span>COOK<span>TIPID</span></span></a><a class="text-link" href="/">← Back to meals</a></div></header>
+  <main class="wrap profile-page"><span class="eyebrow">Your CookTipid account</span><h1>My Cookbook</h1>
+    <div class="profile-layout">
+      <nav class="profile-menu" aria-label="Profile menu"><h2>My Cookbook</h2>
+        <button class="active" type="button" data-page="profile">My profile</button><button type="button" data-page="planner">Meal planner</button><button type="button" data-page="bookmarks">Bookmarks</button><button type="button" data-page="recipes">My recipes</button><button id="admin-menu" class="admin-link" type="button" data-page="admin" hidden>Admin control</button>
+      </nav>
+      <section class="profile-content">
+        <p id="message" class="profile-message" role="status" aria-live="polite"></p>
+        <section id="view-profile" class="profile-view"><div class="profile-user"><strong id="profile-name">Loading profile…</strong><small id="profile-joined"></small><p id="profile-bio" class="profile-bio"></p><button id="edit-profile" class="primary-btn" type="button">Edit profile</button></div><h2>My community recipes</h2><div id="own-profile-recipes" class="profile-list"></div></section>
+        <section id="view-planner" class="profile-view" hidden><h2>My meal plan</h2><p>Plan breakfast, lunch, dinner, or dessert for each date. Estimated cost uses each recipe’s estimated price per serving.</p><p class="planner-private">🔒 Private to your account. Other members cannot see your meal plan.</p><div class="profile-toolbar"><button id="planner-prev" class="auth-button" type="button">← Previous week</button><strong id="planner-range"></strong><button id="planner-next" class="auth-button" type="button">Next week →</button></div><p id="planner-message" class="profile-message" role="status" aria-live="polite"></p><div id="planner-week" class="planner-week"></div><div class="planner-week-total"><span>Weekly estimated total</span><strong id="planner-total">₱0</strong></div></section>
+        <section id="view-edit" class="profile-view" hidden><button class="text-link" type="button" data-page="profile">← Back to profile</button><h2>Edit profile</h2>
+          <form id="account-form" class="account-form">
+            <div class="field"><label for="new-username">Username (letters only)</label><input id="new-username" name="username" minlength="3" maxlength="24" pattern="[A-Za-z]+" required autocomplete="username"></div>
+            <h3>Change email</h3><div class="field"><label for="current-email">Current email</label><input id="current-email" name="currentEmail" type="email" required autocomplete="email"></div>
+            <div class="field"><label for="new-email">New email</label><input id="new-email" name="email" type="email" required autocomplete="email"></div>
+            <h3>Set a new password</h3><p>To change your password, enter your current email and current password. The new password and confirmation must match.</p>
+            <div class="field"><label for="current-password">Current password</label><div class="password-control"><input id="current-password" name="currentPassword" type="password" required autocomplete="current-password"><button class="password-toggle" type="button" data-toggle="current-password">Show</button></div></div>
+            <div class="field"><label for="new-password">New password (leave blank to keep it)</label><div class="password-control"><input id="new-password" name="newPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password"><button class="password-toggle" type="button" data-toggle="new-password">Show</button></div></div>
+            <div class="field"><label for="confirm-password">Confirm new password</label><div class="password-control"><input id="confirm-password" name="confirmPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password"><button class="password-toggle" type="button" data-toggle="confirm-password">Show</button></div></div>
+            <h3>About you</h3><div class="field"><label for="bio">Profile description (up to 500 characters)</label><textarea id="bio" name="bio" maxlength="500" rows="5" placeholder="Tell the community a little about yourself and the food you enjoy making."></textarea></div>
+            <div class="profile-actions"><button class="primary-btn" type="submit">Save profile</button><button id="logout" class="auth-button" type="button">Log out</button></div>
+          </form>
+          <form id="delete-form" class="profile-danger"><h3>Delete account</h3><p>Your account will be removed and a password-free account status backup will be kept.</p><label for="delete-password">Password</label><div class="password-control"><input id="delete-password" type="password" required autocomplete="current-password"><button class="password-toggle" type="button" data-toggle="delete-password">Show</button></div><button class="danger-button" type="submit">Delete my account</button></form>
+        </section>
+        <section id="view-bookmarks" class="profile-view" hidden><h2>Saved recipes</h2><div id="bookmark-list" class="profile-list"></div></section>
+        <section id="view-recipes" class="profile-view" hidden><h2>My community recipes</h2><div id="recipe-list" class="profile-list"></div></section>
+        <section id="view-admin" class="profile-view" hidden><h2>Admin control</h2><div class="profile-toolbar"><button class="auth-button" type="button" data-admin-tab="recipes">Recipe review</button><button class="auth-button" type="button" data-admin-tab="users">Registered users</button></div><p id="admin-message" class="profile-message" role="status" aria-live="polite"></p>
+          <div id="admin-recipes"><h3>Recipes waiting for review</h3><div id="review-list" class="profile-list"></div></div>
+          <div id="admin-users" hidden><h3>Registered users</h3><div class="profile-toolbar"><input id="user-search" type="search" placeholder="Search username or email" aria-label="Search registered users"><select id="user-sort" aria-label="Sort registered users"><option value="az">A–Z</option><option value="newest">Newest member</option><option value="oldest">Oldest member</option></select></div><div id="user-list" class="admin-users"></div><article id="user-detail" class="admin-detail" hidden></article></div>
+        </section>
+      </section>
+    </div>
+  </main>
+  <script>
+    const message = document.getElementById("message"), adminMessage = document.getElementById("admin-message");
+    let profileData = null, adminRecipes = [], registeredUsers = [], selectedUserId = "";
+    let plannerOffset = 0, plannerRecipes = [], plannerDraft = {}, plannerStart = "";
+    const el = (tag, text, className) => { const node = document.createElement(tag); node.textContent = text || ""; if (className) node.className = className; return node; };
+    const say = (node, text, error = false) => { node.textContent = text; node.classList.toggle("error", error); };
+    async function api(url, options = {}) { const response = await fetch(url, options); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Request failed."); return data; }
+    function activatePage(name) {
+      document.querySelectorAll("[data-page]").forEach(button => button.classList.toggle("active", button.dataset.page === name));
+      document.querySelectorAll(".profile-view").forEach(view => view.hidden = view.id !== "view-" + name);
+      if (name === "admin") loadAdminTab("recipes").catch(error => say(adminMessage, error.message, true));
+      if (name === "planner") loadPlannerWeek().catch(error => say(document.getElementById("planner-message"), error.message, true));
+    }
+    document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => activatePage(button.dataset.page)));
+    document.getElementById("edit-profile").addEventListener("click", () => activatePage("edit"));
+    document.querySelectorAll("[data-toggle]").forEach(button => button.addEventListener("click", () => { const field = document.getElementById(button.dataset.toggle); field.type = field.type === "password" ? "text" : "password"; button.textContent = field.type === "password" ? "Show" : "Hide"; }));
+    function mealLabel(category) { return ({ breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", dessert: "Dessert", other: "Others", merienda: "Others", ulam: "Others", gulay: "Others" })[category] || "Others"; }
+    const plannerSlots = ["breakfast", "lunch", "dinner", "dessert"];
+    function dateKey(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; }
+    function currentWeekStart() { const date = new Date(); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() - ((date.getDay() + 6) % 7) + plannerOffset * 7); return date; }
+    function plannerDateLabel(key, options = { weekday: "long", month: "short", day: "numeric" }) { return new Date(key + "T12:00:00").toLocaleDateString(undefined, options); }
+    function getDraftDay(date) { if (!plannerDraft[date]) plannerDraft[date] = Object.fromEntries(plannerSlots.map(slot => [slot, { recipeId: "", servings: 1 }])); return plannerDraft[date]; }
+    async function loadPlannerWeek() {
+      const startDate = currentWeekStart(); plannerStart = dateKey(startDate);
+      const endDate = new Date(startDate); endDate.setDate(endDate.getDate() + 6); const end = dateKey(endDate);
+      say(document.getElementById("planner-message"), "Loading your private plan…");
+      const [recipeResult, planResult] = await Promise.all([
+        plannerRecipes.length ? Promise.resolve({ recipes: plannerRecipes }) : api("/api/recipes"),
+        api(`/api/profile/meal-plan?start=${encodeURIComponent(plannerStart)}&end=${encodeURIComponent(end)}`)
+      ]);
+      plannerRecipes = recipeResult.recipes || [];
+      for (let offset = 0; offset < 7; offset++) {
+        const date = new Date(startDate); date.setDate(date.getDate() + offset); plannerDraft[dateKey(date)] = Object.fromEntries(plannerSlots.map(slot => [slot, { recipeId: "", servings: 1 }]));
+      }
+      for (const plan of planResult.plans || []) for (const meal of plan.meals || []) {
+        if (!plannerDraft[plan.date]) continue;
+        plannerDraft[plan.date][meal.mealType] = { recipeId: meal.recipe.id, servings: meal.servings || 1 };
+      }
+      document.getElementById("planner-range").textContent = `${plannerDateLabel(plannerStart, { month: "short", day: "numeric" })} – ${plannerDateLabel(end, { month: "short", day: "numeric", year: "numeric" })}`;
+      renderPlannerWeek(startDate); say(document.getElementById("planner-message"), "");
+    }
+    function renderPlannerWeek(startDate) {
+      const week = document.getElementById("planner-week"); week.replaceChildren();
+      for (let offset = 0; offset < 7; offset++) {
+        const date = new Date(startDate); date.setDate(date.getDate() + offset); const key = dateKey(date), day = el("article", "", "planner-day"); day.dataset.date = key;
+        const header = el("div", "", "planner-day-header"); header.append(el("h3", plannerDateLabel(key)), el("small", [0, 6].includes(date.getDay()) ? "Weekend" : "Weekday")); day.append(header);
+        const slots = el("div", "", "planner-meals");
+        for (const slot of plannerSlots) {
+          const saved = getDraftDay(key)[slot], field = el("div", "", "planner-slot");
+          const label = el("label", slot[0].toUpperCase() + slot.slice(1));
+          const select = document.createElement("select"); select.dataset.slot = slot; select.setAttribute("aria-label", `${slot} recipe for ${plannerDateLabel(key)}`);
+          const placeholder = el("option", "Choose a recipe…"); placeholder.value = ""; select.append(placeholder);
+          for (const recipe of plannerRecipes) { const option = el("option", `${recipe.name} · ${mealLabel(recipe.category)} · ~₱${recipe.price}/serving`); option.value = recipe.id; select.append(option); }
+          select.value = saved.recipeId;
+          const servingsLabel = el("label", "Servings"); const servings = document.createElement("input"); servings.type = "number"; servings.min = "1"; servings.max = "20"; servings.step = "1"; servings.value = String(saved.servings); servings.dataset.servings = slot; servings.setAttribute("aria-label", `${slot} servings for ${plannerDateLabel(key)}`);
+          const cost = el("small", "No recipe selected", "planner-cost"); cost.dataset.cost = slot;
+          field.append(label, select, servingsLabel, servings, cost); slots.append(field);
+        }
+        day.append(slots);
+        const totalLine = el("div", "", "planner-day-total"); totalLine.append(el("span", "Daily estimate")); const total = el("strong", "₱0"); total.dataset.dayTotal = "true"; totalLine.append(total);
+        const save = el("button", "Save this date", "primary-btn"); save.type = "button"; save.dataset.saveDate = key; totalLine.append(save); day.append(totalLine); week.append(day);
+      }
+      updatePlannerTotals();
+    }
+    function updatePlannerTotals() {
+      let weekTotal = 0;
+      document.querySelectorAll(".planner-day").forEach(day => {
+        let dayTotal = 0; const draft = getDraftDay(day.dataset.date);
+        for (const slot of plannerSlots) {
+          const select = day.querySelector(`[data-slot="${slot}"]`), input = day.querySelector(`[data-servings="${slot}"]`), recipe = plannerRecipes.find(item => item.id === select.value), servings = Math.max(1, Math.min(20, Number(input.value) || 1));
+          input.disabled = !recipe; draft[slot] = { recipeId: select.value, servings };
+          const estimate = recipe ? recipe.price * servings : 0; dayTotal += estimate;
+          day.querySelector(`[data-cost="${slot}"]`).textContent = recipe ? `Estimated: ~₱${estimate} (${servings} × ₱${recipe.price}/serving)` : "No recipe selected";
+        }
+        weekTotal += dayTotal; day.querySelector("[data-day-total]").textContent = `~₱${dayTotal}`;
+      });
+      document.getElementById("planner-total").textContent = `~₱${weekTotal}`;
+    }
+    document.getElementById("planner-week").addEventListener("change", event => { if (event.target.matches("[data-slot], [data-servings]")) updatePlannerTotals(); });
+    document.getElementById("planner-week").addEventListener("click", async event => {
+      const button = event.target.closest("[data-save-date]"); if (!button) return;
+      const date = button.dataset.saveDate, draft = getDraftDay(date), meals = plannerSlots.filter(slot => draft[slot].recipeId).map(slot => ({ mealType: slot, recipeId: draft[slot].recipeId, servings: draft[slot].servings }));
+      button.disabled = true; say(document.getElementById("planner-message"), `Saving ${plannerDateLabel(date)}…`);
+      try { await api(`/api/profile/meal-plan/${encodeURIComponent(date)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ meals }) }); say(document.getElementById("planner-message"), `${plannerDateLabel(date)} saved privately.`); }
+      catch (error) { say(document.getElementById("planner-message"), error.message, true); }
+      finally { button.disabled = false; }
+    });
+    document.getElementById("planner-prev").addEventListener("click", () => { plannerOffset--; loadPlannerWeek().catch(error => say(document.getElementById("planner-message"), error.message, true)); });
+    document.getElementById("planner-next").addEventListener("click", () => { plannerOffset++; loadPlannerWeek().catch(error => say(document.getElementById("planner-message"), error.message, true)); });
+    function makeRecipeCard(recipe, status = "") {
+      const card = el("article", "", "profile-entry"); card.append(el("strong", recipe.name)); card.append(el("small", `${mealLabel(recipe.category)} · ~₱${recipe.price}/serving${status ? " · " + status : ""}`));
+      if (recipe.verified) { const link = el("a", "View full recipe →"); link.href = "/recipe.html?id=" + encodeURIComponent(recipe.slug || recipe.id); card.append(link); }
+      return card;
+    }
+    function renderOwnRecipes() {
+      for (const id of ["own-profile-recipes", "recipe-list"]) {
+        const container = document.getElementById(id), recipes = profileData.createdRecipes || []; container.replaceChildren();
+        if (!recipes.length) { container.append(el("p", "You haven’t shared a community recipe yet.")); continue; }
+        recipes.forEach(recipe => container.append(makeRecipeCard(recipe, recipe.reviewStatus + (recipe.isAnonymous ? " · anonymous publicly" : ""))));
+      }
+    }
+    async function loadProfile() {
+      profileData = await api("/api/profile"); const account = profileData.user;
+      document.getElementById("profile-name").textContent = "@" + account.username;
+      document.getElementById("profile-joined").textContent = `Member since ${new Date(account.createdAt).toLocaleDateString()}`;
+      document.getElementById("profile-bio").textContent = account.bio || "Add a short description about yourself.";
+      document.getElementById("new-username").value = account.username;
+      document.getElementById("current-email").value = account.email;
+      document.getElementById("new-email").value = account.email;
+      document.getElementById("bio").value = account.bio || "";
+      document.getElementById("admin-menu").hidden = account.role !== "admin";
+      document.getElementById("bookmark-list").replaceChildren();
+      if (profileData.bookmarks.length) profileData.bookmarks.forEach(recipe => document.getElementById("bookmark-list").append(makeRecipeCard(recipe)));
+      else document.getElementById("bookmark-list").append(el("p", "No saved recipes yet."));
+      renderOwnRecipes();
+    }
+    document.getElementById("account-form").addEventListener("submit", async event => {
+      event.preventDefault(); say(message, ""); const formElement = event.currentTarget, form = new FormData(formElement);
+      const newPassword = String(form.get("newPassword") || "");
+      if (newPassword && newPassword !== form.get("confirmPassword")) { say(message, "New password and confirmation do not match.", true); return; }
+      try {
+        const payload = { currentEmail: form.get("currentEmail"), currentPassword: form.get("currentPassword"), username: form.get("username"), email: form.get("email"), bio: form.get("bio") };
+        if (newPassword) { payload.newPassword = newPassword; payload.confirmPassword = form.get("confirmPassword"); }
+        await api("/api/profile/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        document.getElementById("current-password").value = ""; document.getElementById("new-password").value = ""; document.getElementById("confirm-password").value = "";
+        await loadProfile(); say(message, "Profile updated successfully."); activatePage("profile");
+      } catch (error) { say(message, error.message, true); }
+    });
+    document.getElementById("delete-form").addEventListener("submit", async event => {
+      event.preventDefault(); if (!confirm("Permanently delete your account? A password-free backup will be kept.")) return;
+      try { await api("/api/profile/account", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: document.getElementById("delete-password").value }) }); location.href = "/"; }
+      catch (error) { say(message, error.message, true); }
+    });
+    document.getElementById("logout").addEventListener("click", async () => { if (!confirm("Are you sure you want to log out?")) return; await fetch("/api/auth/logout", { method: "POST" }); location.href = "/"; });
+    document.querySelectorAll("[data-admin-tab]").forEach(button => button.addEventListener("click", () => loadAdminTab(button.dataset.adminTab).catch(error => say(adminMessage, error.message, true))));
+    async function loadAdminTab(tab) {
+      say(adminMessage, "Loading…");
+      if (tab === "recipes") {
+        document.getElementById("admin-recipes").hidden = false; document.getElementById("admin-users").hidden = true;
+        const result = await api("/api/admin/recipes/pending"); adminRecipes = result.recipes || []; renderReviewQueue();
+      } else {
+        document.getElementById("admin-recipes").hidden = true; document.getElementById("admin-users").hidden = false;
+        const result = await api("/api/admin/users"); registeredUsers = result.users || []; renderUsers();
+      }
+      say(adminMessage, "");
+    }
+    function renderReviewQueue() {
+      const list = document.getElementById("review-list"); list.replaceChildren();
+      if (!adminRecipes.length) { list.append(el("p", "No recipes are waiting for review.")); return; }
+      for (const recipe of adminRecipes) {
+        const card = el("article", "", "admin-entry"); card.append(el("h3", recipe.name));
+        card.append(el("p", `Submitted by: ${recipe.submittedBy?.username ? "@" + recipe.submittedBy.username : recipe.creatorSnapshot?.username ? "@" + recipe.creatorSnapshot.username : "Anonymous"} · ${recipe.submittedBy?.email || recipe.creatorSnapshot?.email || "Account details unavailable"}${recipe.isAnonymous ? " · anonymous publicly" : ""}`));
+        card.append(el("p", `${mealLabel(recipe.category)} · ₱${recipe.price}/serving · ${recipe.servings || 1} servings · ${recipe.prepTime || 0} min prep · ${recipe.time} min cook`));
+        card.append(el("p", recipe.desc));
+        if (recipe.imageUrl) { const image = document.createElement("img"); image.src = recipe.imageUrl; image.alt = recipe.name + " photo"; card.append(image); }
+        card.append(el("h4", "Ingredients")); const ingredients = document.createElement("ul"); (recipe.ingredients || []).forEach(item => ingredients.append(el("li", item))); card.append(ingredients);
+        card.append(el("h4", "Cooking steps")); const steps = document.createElement("ol"); (recipe.steps || []).forEach(item => steps.append(el("li", item))); card.append(steps);
+        if (recipe.allergens?.length) card.append(el("p", "Allergens: " + recipe.allergens.join(", ")));
+        if (recipe.tips) card.append(el("p", "Tips: " + recipe.tips));
+        const actions = el("div", "", "admin-actions");
+        const edit = el("a", "Edit recipe"); edit.className = "auth-button"; edit.href = "/create-recipe.html?edit=" + encodeURIComponent(recipe._id); actions.append(edit);
+        const accept = el("button", "Accept and verify"); accept.className = "primary-btn"; accept.onclick = () => reviewRecipe(recipe._id, "approve"); actions.append(accept);
+        const deny = el("button", "Deny"); deny.className = "auth-button"; deny.onclick = () => reviewRecipe(recipe._id, "reject"); actions.append(deny);
+        const remove = el("button", "Remove recipe"); remove.className = "danger-button"; remove.onclick = () => deleteRecipe(recipe._id); actions.append(remove);
+        card.append(actions); list.append(card);
+      }
+    }
+    async function reviewRecipe(id, decision) { try { await api(`/api/admin/recipes/${encodeURIComponent(id)}/${decision}`, { method: "POST" }); await loadAdminTab("recipes"); } catch (error) { say(adminMessage, error.message, true); } }
+    async function deleteRecipe(id) { if (!confirm("Permanently remove this community recipe?")) return; try { await api(`/api/admin/recipes/${encodeURIComponent(id)}`, { method: "DELETE" }); await loadAdminTab("recipes"); } catch (error) { say(adminMessage, error.message, true); } }
+    function renderUsers() {
+      const term = document.getElementById("user-search").value.trim().toLowerCase(), sort = document.getElementById("user-sort").value;
+      const users = registeredUsers.filter(user => `${user.username} ${user.email}`.toLowerCase().includes(term));
+      users.sort((a,b) => sort === "az" ? a.username.localeCompare(b.username) : sort === "newest" ? new Date(b.createdAt)-new Date(a.createdAt) : new Date(a.createdAt)-new Date(b.createdAt));
+      const list = document.getElementById("user-list"); list.replaceChildren();
+      if (!users.length) { list.append(el("p", "No matching users.")); return; }
+      for (const user of users) {
+        const card = el("article", "", "admin-entry"); card.append(el("strong", "@" + user.username)); card.append(el("small", `${user.email} · ${user.role} · ${user.banned ? "Suspended" : "Active"} · Joined ${new Date(user.createdAt).toLocaleDateString()}`));
+        const actions = el("div", "", "admin-actions");
+        const view = el("button", "View profile"); view.className = "auth-button"; view.onclick = () => inspectUser(user._id); actions.append(view);
+        if (user._id !== profileData.user.id) {
+          const role = el("button", user.role === "admin" ? "Set as user" : "Make admin"); role.className = "auth-button"; role.onclick = () => changeRole(user._id, user.role === "admin" ? "user" : "admin"); actions.append(role);
+          const ban = el("button", user.banned ? "Restore account" : "Suspend account"); ban.className = "auth-button"; ban.onclick = () => setUserStatus(user._id, !user.banned); actions.append(ban);
+          const remove = el("button", "Delete account"); remove.className = "danger-button"; remove.onclick = () => deleteUser(user._id); actions.append(remove);
+        } else card.append(el("small", "Your own role is managed by another admin."));
+        card.append(actions); list.append(card);
+      }
+    }
+    async function inspectUser(id) {
+      try {
+        const result = await api("/api/admin/users/" + encodeURIComponent(id)); selectedUserId = id;
+        const user = result.user, detail = document.getElementById("user-detail"); detail.hidden = false; detail.replaceChildren(el("h3", "@" + user.username)); detail.append(el("p", user.bio || "This member has not added an about description."));
+        detail.append(el("small", `${user.email} · ${user.role} · ${user.banned ? "Suspended" : "Active"} · Joined ${new Date(user.createdAt).toLocaleDateString()}`));
+        detail.append(el("h4", `Community recipes (${user.recipes.length})`));
+        const recipes = document.createElement("div"); recipes.className = "profile-list";
+        user.recipes.forEach(recipe => recipes.append(el("article", `${recipe.name} · ${recipe.rejected ? "Denied" : recipe.verified ? "Approved" : "Pending review"}`, "profile-entry")));
+        detail.append(recipes);
+      } catch (error) { say(adminMessage, error.message, true); }
+    }
+    async function changeRole(id, role) { try { await api(`/api/admin/users/${id}/role`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role }) }); await refreshUsers(); } catch (error) { say(adminMessage, error.message, true); } }
+    async function setUserStatus(id, banned) { const reason = banned ? prompt("Optional suspension reason:", "") : ""; if (reason === null) return; try { await api(`/api/admin/users/${id}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ banned, banReason: reason || "" }) }); await refreshUsers(); if (selectedUserId === id) await inspectUser(id); } catch (error) { say(adminMessage, error.message, true); } }
+    async function deleteUser(id) { if (!confirm("Delete this account? A password-free backup will be kept and their community recipes anonymized.")) return; try { await api(`/api/admin/users/${id}`, { method: "DELETE" }); selectedUserId = ""; document.getElementById("user-detail").hidden = true; await refreshUsers(); } catch (error) { say(adminMessage, error.message, true); } }
+    async function refreshUsers() { registeredUsers = (await api("/api/admin/users")).users || []; renderUsers(); }
+    document.getElementById("user-search").addEventListener("input", renderUsers); document.getElementById("user-sort").addEventListener("change", renderUsers);
+    document.getElementById("logout").addEventListener("click", async () => { if (!confirm("Are you sure you want to log out?")) return; await fetch("/api/auth/logout", { method: "POST" }); location.href = "/"; });
+    loadProfile().then(() => { if (profileData.user.role === "admin" && new URLSearchParams(location.search).get("view") === "admin") activatePage("admin"); }).catch(error => { say(message, error.message, true); setTimeout(() => { location.href = "/"; }, 1800); });
+  </script>
+</body>
+</html>

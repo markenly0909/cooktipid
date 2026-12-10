@@ -12,6 +12,20 @@ const PANTRY_ITEMS = [
   "Eggplant", "Banana", "Bean sprouts", "Ginger", "Misua", "Pandesal"
 ];
 
+function PasswordInput({ id, label, name, ...props }) {
+  const [visible, setVisible] = useState(false);
+  return <div className="field"><label htmlFor={id}>{label}</label><div className="password-field-control">
+    <input id={id} name={name} type={visible ? "text" : "password"} {...props} />
+    <button type="button" className="password-reveal" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(value => !value)}>{visible ? "Hide" : "Show"}</button>
+  </div></div>;
+}
+
+const MAIN_MEAL_TYPES = ["breakfast", "lunch", "dinner", "dessert"];
+function mealTypeLabel(category) {
+  if (MAIN_MEAL_TYPES.includes(category)) return category[0].toUpperCase() + category.slice(1);
+  return "Others";
+}
+
 function App() {
   // Store the current filters, selections, dialog state, and authenticated account in React state.
   const [selectedIngredients, setSelectedIngredients] = useState(
@@ -29,19 +43,9 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [recoveryCodeNotice, setRecoveryCodeNotice] = useState("");
-  const [adminOpen, setAdminOpen] = useState(false);
-  const [adminTab, setAdminTab] = useState("recipes");
-  const [pendingRecipes, setPendingRecipes] = useState([]);
-  const [registeredUsers, setRegisteredUsers] = useState([]);
-  const [selectedAdminUser, setSelectedAdminUser] = useState(null);
-  const [adminError, setAdminError] = useState("");
-  const [adminBusy, setAdminBusy] = useState(false);
   const [profile, setProfile] = useState(null);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [profileTab, setProfileTab] = useState("bookmarks");
   const [profileError, setProfileError] = useState("");
   const [profileBusy, setProfileBusy] = useState(false);
-  const [deletePassword, setDeletePassword] = useState("");
   const [toast, setToast] = useState("");
   const toastTimer = useRef(null);
 
@@ -57,8 +61,8 @@ function App() {
           normalize(item).includes(query)
         );
       const matchesBudget = recipe.price >= minPrice && recipe.price <= maxPrice;
-      const matchesCategory =
-        category === "all" || recipe.category === category;
+      const matchesCategory = category === "all" ||
+        (category === "other" ? !MAIN_MEAL_TYPES.includes(recipe.category) : recipe.category === category);
       const matchesPantry =
         selectedIngredients.size === 0 ||
         [...selectedIngredients].every((ingredient) =>
@@ -97,7 +101,7 @@ function App() {
       setProfile(result);
       const prefs = result.preferences || {};
       setSelectedIngredients(new Set(prefs.ingredients || []));
-      setCategory(prefs.category || "all");
+      setCategory(!prefs.category || prefs.category === "all" ? "all" : MAIN_MEAL_TYPES.includes(prefs.category) ? prefs.category : "other");
       setMinPrice(prefs.minPrice ?? 0);
       setMaxPrice(prefs.maxPrice ?? 500);
     }).catch(error => { if (active) setProfileError(error.message || "Could not load your cookbook."); });
@@ -229,107 +233,6 @@ function App() {
     finally { setProfileBusy(false); }
   }
 
-  async function deleteAccount(event) {
-    event.preventDefault();
-    if (!window.confirm("Permanently delete your account? A password-free account status backup will be kept.")) return;
-    setProfileBusy(true); setProfileError("");
-    try {
-      const response = await fetch("/api/profile/account", {
-        method: "DELETE", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: deletePassword })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not delete your account.");
-      setUser(null); setProfile(null); setProfileOpen(false); setDeletePassword("");
-      setAuthMode("login"); setAuthError(result.message || "Your account was deleted.");
-    } catch (error) { setProfileError(error.message || "Could not delete your account."); }
-    finally { setProfileBusy(false); }
-  }
-
-  async function loadAdminPanel(tab = adminTab) {
-    setAdminTab(tab);
-    setAdminOpen(true);
-    setAdminBusy(true);
-    setAdminError("");
-    try {
-      const [recipeResponse, userResponse] = await Promise.all([
-        fetch("/api/admin/recipes/pending"), fetch("/api/admin/users")
-      ]);
-      const [recipeResult, userResult] = await Promise.all([recipeResponse.json(), userResponse.json()]);
-      if (!recipeResponse.ok) throw new Error(recipeResult.error || "Could not load recipe review queue.");
-      if (!userResponse.ok) throw new Error(userResult.error || "Could not load registered accounts.");
-      setPendingRecipes(recipeResult.recipes || []);
-      setRegisteredUsers(userResult.users || []);
-    } catch (error) {
-      setAdminError(error.message || "Could not load admin data.");
-    } finally { setAdminBusy(false); }
-  }
-
-  async function reviewCommunityRecipe(recipeId, decision) {
-    setAdminBusy(true);
-    setAdminError("");
-    try {
-      const response = await fetch("/api/admin/recipes/" + encodeURIComponent(recipeId) + "/" + decision, { method: "POST" });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not update recipe review.");
-      await loadAdminPanel("recipes");
-    } catch (error) {
-      setAdminError(error.message || "Could not update recipe review.");
-      setAdminBusy(false);
-    }
-  }
-
-  async function changeAccountRole(accountId, role) {
-    setAdminBusy(true);
-    setAdminError("");
-    try {
-      const response = await fetch("/api/admin/users/" + encodeURIComponent(accountId) + "/role", {
-        method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not change account role.");
-      await loadAdminPanel("users");
-    } catch (error) {
-      setAdminError(error.message || "Could not change account role.");
-      setAdminBusy(false);
-    }
-  }
-
-  async function inspectAdminUser(accountId) {
-    setAdminBusy(true); setAdminError("");
-    try {
-      const response = await fetch("/api/admin/users/" + encodeURIComponent(accountId));
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not load user profile.");
-      setSelectedAdminUser(result.user);
-    } catch (error) { setAdminError(error.message || "Could not load user profile."); }
-    finally { setAdminBusy(false); }
-  }
-
-  async function setAdminUserStatus(accountId, banned) {
-    const reason = banned ? window.prompt("Optional reason for suspending this account:", "") : "";
-    if (banned && reason === null) return;
-    setAdminBusy(true); setAdminError("");
-    try {
-      const response = await fetch("/api/admin/users/" + encodeURIComponent(accountId) + "/status", {
-        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ banned, banReason: reason || "" })
-      });
-      const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not update account status.");
-      setSelectedAdminUser(current => current ? { ...current, ...result.user } : result.user); await loadAdminPanel("users");
-    } catch (error) { setAdminError(error.message || "Could not update account status."); setAdminBusy(false); }
-  }
-
-  async function removeAdminUser(accountId) {
-    if (!window.confirm("Permanently remove this account? A password-free status backup will be kept, and the user's submitted recipes will be anonymized.")) return;
-    setAdminBusy(true); setAdminError("");
-    try {
-      const response = await fetch("/api/admin/users/" + encodeURIComponent(accountId), { method: "DELETE" });
-      const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not remove account.");
-      setSelectedAdminUser(null); await loadAdminPanel("users");
-    } catch (error) { setAdminError(error.message || "Could not remove account."); setAdminBusy(false); }
-  }
-
   if (authLoading) {
     return (
       <main className="auth-page auth-loading">
@@ -383,33 +286,12 @@ function App() {
                 <label htmlFor="recovery-code">Recovery code</label>
                 <input id="recovery-code" name="recoveryCode" required autoComplete="off" placeholder="Your saved recovery code" />
               </div>
-              <div className="field">
-                <label htmlFor="new-password">New password</label>
-                <input id="new-password" name="newPassword" type="password" required minLength="8" maxLength="72" autoComplete="new-password" placeholder="At least 8 characters" />
-              </div>
-              <div className="field">
-                <label htmlFor="confirm-new-password">Confirm new password</label>
-                <input id="confirm-new-password" name="confirmPassword" type="password" required minLength="8" maxLength="72" autoComplete="new-password" placeholder="Type the new password again" />
-              </div>
+              <PasswordInput id="new-password" label="New password" name="newPassword" required minLength="8" maxLength="72" autoComplete="new-password" placeholder="At least 8 characters" />
+              <PasswordInput id="confirm-new-password" label="Confirm new password" name="confirmPassword" required minLength="8" maxLength="72" autoComplete="new-password" placeholder="Type the new password again" />
             </>}
             {authMode !== "forgot" && <>
-            <div className="field">
-              <label htmlFor="auth-password">Password</label>
-              <input
-                id="auth-password"
-                name="password"
-                type="password"
-                autoComplete={authMode === "register" ? "new-password" : "current-password"}
-                required
-                minLength="8"
-                maxLength="72"
-                placeholder="At least 8 characters"
-              />
-            </div>
-            {authMode === "register" && <div className="field">
-              <label htmlFor="auth-confirm-password">Confirm password</label>
-              <input id="auth-confirm-password" name="confirmPassword" type="password" required minLength="8" maxLength="72" autoComplete="new-password" placeholder="Type your password again" />
-            </div>}
+            <PasswordInput id="auth-password" name="password" label="Password" autoComplete={authMode === "register" ? "new-password" : "current-password"} required minLength="8" maxLength="72" placeholder="At least 8 characters" />
+            {authMode === "register" && <PasswordInput id="auth-confirm-password" name="confirmPassword" label="Confirm password" required minLength="8" maxLength="72" autoComplete="new-password" placeholder="Type your password again" />}
             </>}
             {authError && <p className="auth-error" role="alert">{authError}</p>}
             <button className="primary-btn auth-submit" type="submit" disabled={authSubmitting}>
@@ -454,8 +336,7 @@ function App() {
             <a href="#recipes">Recipes</a>
             <a href="#ingredients">My ingredients</a>
             <a className="nav-cta" href="/create-recipe.html">＋ Share a meal</a>
-            {user.isAdmin && <button type="button" className="auth-button" onClick={() => loadAdminPanel("recipes")}>Admin control</button>}
-            <button type="button" className="auth-button" onClick={() => { setProfileOpen(true); setProfileTab("bookmarks"); }}>My cookbook</button>
+            <a className="auth-button" href="/profile.html">My Cookbook</a>
             <span className="auth-user" title={user.email}>Hi, {user.name}</span>
             <button type="button" className="auth-button" onClick={logout}>Log out</button>
           </nav>
@@ -535,7 +416,7 @@ function App() {
                 {profileBusy ? "Saving…" : "Save my preferences"}
               </button>
             </div>
-            {profileError && !profileOpen && <p className="auth-error" role="alert">{profileError}</p>}
+            {profileError && <p className="auth-error" role="alert">{profileError}</p>}
           </div>
         </section>
 
@@ -586,9 +467,8 @@ function App() {
               <option value="breakfast">Breakfast</option>
               <option value="lunch">Lunch</option>
               <option value="dinner">Dinner</option>
-              <option value="ulam">Ulam</option>
-              <option value="gulay">Gulay</option>
-              <option value="merienda">Merienda</option>
+              <option value="dessert">Dessert</option>
+              <option value="other">Others</option>
             </select>
           </div>
           <div className="recipe-grid">
@@ -602,13 +482,13 @@ function App() {
                   </div>
                   <div className="recipe-content">
                     <div className="recipe-topline">
-                      <span className="recipe-category">{recipe.category}</span>
+                      <span className="recipe-category">{mealTypeLabel(recipe.category)}</span>
                       {recipe.verified && <span className="verified-badge">✓ Verified</span>}
                       <span className="time">◷ {recipe.time} min</span>
                     </div>
                     <h3>{recipe.name}</h3>
                     <p>{recipe.desc}</p>
-                    <small className="recipe-author">Shared by {recipe.authorName || "CookTipid kitchen"}</small>
+                    <small className="recipe-author">Shared by {recipe.authorId ? <a href={"/member.html?id=" + encodeURIComponent(recipe.authorId)}>@{recipe.authorName}</a> : (recipe.authorName || "CookTipid kitchen")}</small>
                     <div className="match-note">
                       {selectedIngredients.size
                         ? `✓ All ${selectedIngredients.size} selected ingredients match`
@@ -667,102 +547,11 @@ function App() {
         </div>
       </footer>
 
-      {profileOpen && <div className="recipe-panel-backdrop" onClick={() => setProfileOpen(false)}>
-        <aside className="recipe-panel profile-panel" aria-labelledby="profile-title" onClick={event => event.stopPropagation()}>
-          <button type="button" className="dialog-close panel-close" aria-label="Close profile" onClick={() => setProfileOpen(false)}>×</button>
-          <span className="eyebrow">Your CookTipid account</span>
-          <h2 id="profile-title">My cookbook</h2>
-          {profile ? <div className="profile-summary">
-            <strong>@{profile.user.username || "member"}</strong>
-            <span>{profile.user.email}</span>
-            <small>Member since {new Date(profile.user.createdAt).toLocaleDateString()} · {profile.user.role}</small>
-          </div> : <p>Loading your account…</p>}
-          <div className="admin-tabs profile-tabs">
-            <button type="button" className={profileTab === "bookmarks" ? "active" : ""} onClick={() => setProfileTab("bookmarks")}>Bookmarks ({profile?.bookmarks?.length || 0})</button>
-            <button type="button" className={profileTab === "created" ? "active" : ""} onClick={() => setProfileTab("created")}>My recipes ({profile?.createdRecipes?.length || 0})</button>
-          </div>
-          {profileError && <p className="auth-error" role="alert">{profileError}</p>}
-          {profileTab === "bookmarks" && (profile?.bookmarks?.length ? profile.bookmarks.map(recipe => <article className="profile-recipe" key={recipe.id}>
-            <strong>{recipe.name}</strong><small>{recipe.category} · ~₱{recipe.price}/serving · Shared by {recipe.authorName}</small>
-            <div><a href={"/recipe.html?id=" + encodeURIComponent(recipe.slug || recipe.id)}>View recipe</a>
-              <button type="button" className="clear-btn" disabled={profileBusy} onClick={() => toggleBookmark(recipe)}>Remove bookmark</button></div>
-          </article>) : <p>No bookmarks yet. Save a verified recipe to find it here.</p>)}
-          {profileTab === "created" && (profile?.createdRecipes?.length ? profile.createdRecipes.map(recipe => <article className="profile-recipe" key={recipe.id}>
-            <strong>{recipe.name}</strong><small>{recipe.category} · {recipe.reviewStatus}{recipe.isAnonymous ? " · anonymous publicly" : ""}</small>
-            {recipe.verified && <a href={"/recipe.html?id=" + encodeURIComponent(recipe.slug || recipe.id)}>View recipe</a>}
-          </article>) : <p>You haven’t submitted a community recipe yet.</p>)}
-          <form className="delete-account-form" onSubmit={deleteAccount}>
-            <h3>Delete account</h3>
-            <p>Your account will be removed. A separate MongoDB record will keep your account status history without your password or recovery code.</p>
-            <label htmlFor="delete-account-password">Confirm password</label>
-            <input id="delete-account-password" type="password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} required autoComplete="current-password" />
-            <button type="submit" className="danger-button" disabled={profileBusy}>{profileBusy ? "Working…" : "Delete my account"}</button>
-          </form>
-        </aside>
-      </div>}
-
-      {adminOpen && <div className="recipe-panel-backdrop admin-backdrop" onClick={() => setAdminOpen(false)}>
-        <aside className="recipe-panel admin-panel" aria-labelledby="admin-title" onClick={event => event.stopPropagation()}>
-          <button type="button" className="dialog-close panel-close" aria-label="Close admin panel" onClick={() => setAdminOpen(false)}>×</button>
-          <span className="eyebrow">CookTipid administration</span>
-          <h2 id="admin-title">Admin control</h2>
-          <div className="admin-tabs">
-            <button type="button" className={adminTab === "recipes" ? "active" : ""} onClick={() => loadAdminPanel("recipes")}>Recipe review ({pendingRecipes.length})</button>
-            <button type="button" className={adminTab === "users" ? "active" : ""} onClick={() => loadAdminPanel("users")}>Registered users ({registeredUsers.length})</button>
-          </div>
-          {adminError && <p className="auth-error" role="alert">{adminError}</p>}
-          {adminBusy && <p role="status">Loading…</p>}
-          {!adminBusy && adminTab === "recipes" && (pendingRecipes.length ? pendingRecipes.map(recipe => (
-            <article className="admin-recipe" key={recipe._id}>
-              <h3>{recipe.name}</h3>
-              <p><strong>Submitted by:</strong> {recipe.submittedBy?.username ? "@" + recipe.submittedBy.username : recipe.creatorSnapshot?.username ? "@" + recipe.creatorSnapshot.username : recipe.authorName} · {recipe.submittedBy?.email || recipe.creatorSnapshot?.email || "Account details unavailable"}{recipe.isAnonymous ? " · Posted anonymously to users" : ""}</p>
-              <p><strong>Type:</strong> {recipe.category} · <strong>Budget:</strong> ₱{recipe.price}/serving · <strong>Serves:</strong> {recipe.servings || 1} · <strong>Prep:</strong> {recipe.prepTime || 0} min · <strong>Cook:</strong> {recipe.time} min</p>
-              {recipe.desc && <p>{recipe.desc}</p>}
-              {recipe.imageUrl && <img className="panel-image" src={recipe.imageUrl} alt={recipe.name} />}
-              <h4>Ingredients</h4><ul>{recipe.ingredients.map((item, index) => <li key={index}>{item}</li>)}</ul>
-              <h4>Cooking steps</h4><ol>{recipe.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
-              {recipe.allergens?.length > 0 && <p><strong>Allergens:</strong> {recipe.allergens.join(", ")}</p>}
-              {recipe.tips && <p><strong>Tips:</strong> {recipe.tips}</p>}
-              <div className="admin-actions">
-                <button type="button" className="primary-btn" disabled={adminBusy} onClick={() => reviewCommunityRecipe(recipe._id, "approve")}>Approve and verify</button>
-                <button type="button" className="auth-button" disabled={adminBusy} onClick={() => reviewCommunityRecipe(recipe._id, "reject")}>Reject</button>
-              </div>
-            </article>
-          )) : <p>No recipes are waiting for review.</p>)}
-          {!adminBusy && adminTab === "users" && <div className="admin-users">
-            <p>{registeredUsers.length} registered accounts shown.</p>
-            {registeredUsers.map(account => <article className="admin-user" key={account._id}>
-              <strong>@{account.username || account.email.split("@")[0]}</strong>
-              <span>{account.email}</span><small>{account.role === "admin" ? "Admin" : "User"} · {account.banned ? "Suspended" : "Active"} · Joined {new Date(account.createdAt).toLocaleDateString()}</small>
-              <button type="button" className="text-link" disabled={adminBusy} onClick={() => inspectAdminUser(account._id)}>View profile and activity</button>
-              <button type="button" className="auth-button"
-                disabled={adminBusy || (String(account._id) === user.id && account.role === "admin")}
-                onClick={() => changeAccountRole(account._id, account.role === "admin" ? "user" : "admin")}>
-                {account.role === "admin" ? "Set as user" : "Make admin"}
-              </button>
-              {String(account._id) !== user.id && <>
-                <button type="button" className="auth-button" disabled={adminBusy} onClick={() => setAdminUserStatus(account._id, !account.banned)}>{account.banned ? "Restore account" : "Suspend account"}</button>
-                <button type="button" className="danger-button" disabled={adminBusy} onClick={() => removeAdminUser(account._id)}>Delete account</button>
-              </>}
-            </article>)}
-          </div>}
-          {!adminBusy && adminTab === "users" && selectedAdminUser && <article className="admin-recipe admin-profile-detail">
-            <div className="submission-header"><h3>User profile</h3><button type="button" className="clear-btn" onClick={() => setSelectedAdminUser(null)}>Close</button></div>
-            <p><strong>@{selectedAdminUser.username || "member"}</strong> · {selectedAdminUser.email}</p>
-            <p>{selectedAdminUser.role} · {selectedAdminUser.banned ? "Suspended" : "Active"}{selectedAdminUser.banReason ? " · " + selectedAdminUser.banReason : ""}</p>
-            <p>Joined {new Date(selectedAdminUser.createdAt).toLocaleString()} · Last updated {new Date(selectedAdminUser.updatedAt).toLocaleString()}</p>
-            <h4>Saved preferences</h4><p>{(selectedAdminUser.preferences?.ingredients || []).join(", ") || "No pantry choices saved"} · {selectedAdminUser.preferences?.category || "all meals"} · ₱{selectedAdminUser.preferences?.minPrice ?? 0}–₱{selectedAdminUser.preferences?.maxPrice ?? 500}</p>
-            <h4>Bookmarks ({selectedAdminUser.bookmarks?.length || 0})</h4><ul>{(selectedAdminUser.bookmarks || []).map(item => <li key={item.id}>{item.name}</li>)}</ul>
-            <h4>Community meals ({selectedAdminUser.recipes?.length || 0})</h4><ul>{(selectedAdminUser.recipes || []).map(item => <li key={item._id}>{item.name} · {item.rejected ? "Rejected" : item.verified ? "Approved" : "Pending review"}</li>)}</ul>
-          </article>}
-        </aside>
-      </div>}
-
       {activeRecipe && <div className="recipe-panel-backdrop" onClick={closeDialog}>
         <aside className="recipe-panel" aria-labelledby="panel-recipe-title" onClick={event => event.stopPropagation()}>
           <button type="button" className="dialog-close panel-close" aria-label="Close recipe panel" onClick={closeDialog}>×</button>
           {activeRecipe.imageUrl && <img className="panel-image" src={activeRecipe.imageUrl} alt={activeRecipe.name} onError={event => { event.currentTarget.style.display = "none"; }} />}
-          <span className="recipe-category">{activeRecipe.category}</span>
+          <span className="recipe-category">{mealTypeLabel(activeRecipe.category)}</span>
           {activeRecipe.verified && <span className="verified-badge">✓ Verified recipe</span>}
           <h2 id="panel-recipe-title">{activeRecipe.name}</h2>
           <p>{activeRecipe.desc}{activeRecipe.authorName ? " · Shared by " + activeRecipe.authorName : ""}</p>

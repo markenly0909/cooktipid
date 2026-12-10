@@ -116,6 +116,9 @@
       font-weight: 750;
       white-space: nowrap;
     }
+    .password-field-control { display: flex; align-items: stretch; gap: 8px; }
+    .password-field-control input { flex: 1; min-width: 0; }
+    .password-reveal { padding: 0 13px; border: 1px solid #b7cdb0; border-radius: 10px; background: #fff; color: var(--green-dark); font-weight: 700; }
 
     .hero {
       padding: 64px 0 42px;

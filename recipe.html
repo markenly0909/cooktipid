@@ -39,10 +39,16 @@
         image.onerror = () => image.remove();
         content.append(image);
       }
-      addText(content, "span", recipe.category, "recipe-category");
+      const mealType = ["breakfast", "lunch", "dinner", "dessert"].includes(recipe.category) ? recipe.category[0].toUpperCase() + recipe.category.slice(1) : "Others";
+      addText(content, "span", mealType, "recipe-category");
       if (recipe.verified) addText(content, "span", "✓ Verified recipe", "verified-badge");
       addText(content, "h1", recipe.name);
-      addText(content, "p", recipe.desc + (recipe.authorName ? " · Shared by " + recipe.authorName : ""));
+      addText(content, "p", recipe.desc);
+      if (recipe.authorName) {
+        const author = addText(content, "p", "Shared by ");
+        if (recipe.authorId) { const link = addText(author, "a", "@" + recipe.authorName); link.href = "/member.html?id=" + encodeURIComponent(recipe.authorId); }
+        else author.append(document.createTextNode(recipe.authorName));
+      }
       addText(content, "p", "~₱" + recipe.price + " per serving · " + recipe.servings + " servings · " + recipe.prepTime + " min prep · " + recipe.time + " min cooking", "full-recipe-meta");
       addText(content, "h2", "Ingredients");
       const ingredients = document.createElement("ul");
@@ -57,6 +63,13 @@
       recipe.steps.forEach(step => addText(steps, "li", step));
       content.append(steps);
       if (recipe.tips) { addText(content, "h2", "Tips and substitutions"); addText(content, "p", recipe.tips); }
+      try {
+        const authResponse = await fetch("/api/auth/me");
+        const auth = await authResponse.json();
+        if (auth.user && auth.user.isAdmin && recipe.source === "community") {
+          const edit = document.createElement("a"); edit.className = "primary-btn"; edit.href = "/create-recipe.html?edit=" + encodeURIComponent(recipe.id); edit.textContent = "Edit community recipe"; content.append(edit);
+        }
+      } catch (_error) { /* The recipe detail remains readable if account status cannot be checked. */ }
     }
     loadRecipe().catch(error => {
       content.replaceChildren();

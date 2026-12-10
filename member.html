@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#fffaf2">
+  <title>CookTipid Member</title><link rel="stylesheet" href="/styles.css?v=backgrounds-2"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=ct-1">
+  <style>.member-page{max-width:860px;padding:35px 0 70px}.member-card{background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,5vw,42px);box-shadow:var(--shadow)}.member-about{white-space:pre-wrap;color:var(--muted)}.member-recipes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.member-recipe{padding:16px;border:1px solid var(--line);border-radius:14px;background:white}.member-recipe small{display:block;color:var(--muted);margin:6px 0}.member-recipe a{color:var(--green-dark);font-weight:750}</style>
+</head>
+<body class="recipe-page">
+  <header class="topbar"><div class="wrap nav"><a class="brand" href="/" aria-label="CookTipid home"><span>COOK<span>TIPID</span></span></a><a class="text-link" href="/">← Back to meals</a></div></header>
+  <main class="wrap member-page"><article class="member-card" id="member"><p role="status">Loading member profile…</p></article></main>
+  <script>
+    const root = document.getElementById("member"), text = (tag, value, cls) => { const item = document.createElement(tag); item.textContent = value || ""; if (cls) item.className = cls; return item; };
+    async function load() {
+      const id = new URLSearchParams(location.search).get("id"); if (!id) throw new Error("No member was selected.");
+      const response = await fetch("/api/members/" + encodeURIComponent(id)), result = await response.json(); if (!response.ok) throw new Error(result.error || "Member profile could not be loaded.");
+      const member = result.member; root.replaceChildren(text("span", "CookTipid member", "eyebrow"), text("h1", "@" + member.username), text("p", member.bio || "This member has not added an about description.", "member-about"), text("small", "Member since " + new Date(member.joinedAt).toLocaleDateString()), text("h2", "Community recipes"));
+      const list = document.createElement("div"); list.className = "member-recipes";
+      if (!member.recipes.length) list.append(text("p", "No public approved recipes yet."));
+      for (const recipe of member.recipes) { const card = text("article", "", "member-recipe"); card.append(text("strong", recipe.name), text("small", `${recipe.category} · ~₱${recipe.price}/serving · ${recipe.time} min`), text("p", recipe.desc)); const link = text("a", "View full recipe →"); link.href = "/recipe.html?id=" + encodeURIComponent(recipe.slug || recipe.id); card.append(link); list.append(card); }
+      root.append(list);
+    }
+    load().catch(error => { root.replaceChildren(text("h1", "Profile unavailable"), text("p", error.message)); const link = text("a", "Return to CookTipid"); link.href = "/"; root.append(link); });
+  </script>
+</body>
+</html>

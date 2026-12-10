@@ -28,6 +28,7 @@ const userSchema = new mongoose.Schema(
   {
     username: { type: String, lowercase: true, trim: true, match: /^[a-z]{3,24}$/, unique: true, sparse: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    bio: { type: String, default: "", maxlength: 500 },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     banned: { type: Boolean, default: false },
     banReason: { type: String, default: "", maxlength: 300 },
@@ -37,6 +38,14 @@ const userSchema = new mongoose.Schema(
       minPrice: { type: Number, default: 0 },
       maxPrice: { type: Number, default: 500 }
     },
+    mealPlans: [{
+      date: { type: String, required: true },
+      meals: [{
+        mealType: { type: String, enum: ["breakfast", "lunch", "dinner", "dessert"], required: true },
+        recipe: { type: mongoose.Schema.Types.ObjectId, ref: "CookTipidCommunityRecipe", required: true },
+        servings: { type: Number, min: 1, max: 20, default: 1 }
+      }]
+    }],
     bookmarks: [{ type: mongoose.Schema.Types.ObjectId, ref: "CookTipidCommunityRecipe" }],
     passwordHash: { type: String, required: true, select: false },
     recoveryCodeHash: { type: String, select: false }
@@ -72,7 +81,7 @@ const communityRecipeSchema = new mongoose.Schema({
   time: { type: Number, required: true, min: 1, max: 600 },
   prepTime: { type: Number, default: 0, min: 0, max: 600 },
   servings: { type: Number, default: 1, min: 1, max: 100 },
-  category: { type: String, required: true, enum: ["breakfast", "lunch", "dinner", "merienda", "ulam", "gulay"] },
+  category: { type: String, required: true, enum: ["breakfast", "lunch", "dinner", "dessert", "other", "merienda", "ulam", "gulay"] },
   ingredients: { type: [String], required: true, validate: value => value.length > 0 },
   steps: { type: [String], required: true, validate: value => value.length >= 3 },
   directionsVersion: { type: Number, default: 1 },
@@ -182,8 +191,8 @@ function publicRecipe(recipe) {
     category: recipe.category, ingredients: recipe.ingredients, steps: recipe.steps,
     prepTime: recipe.prepTime || 0, servings: recipe.servings || 1,
     tips: recipe.tips || "", allergens: recipe.allergens || [],
-    authorName, isAnonymous: Boolean(recipe.isAnonymous), verified: recipe.verified,
-    imageUrl: recipe.imageUrl, difficulty: recipe.source === "built-in" ? "Easy" : "Community recipe",
+    authorName, authorId: !recipe.isAnonymous && recipe.submittedBy ? String(recipe.submittedBy._id || recipe.submittedBy) : null, isAnonymous: Boolean(recipe.isAnonymous), verified: recipe.verified,
+    source: recipe.source || "community", imageUrl: recipe.imageUrl, difficulty: recipe.source === "built-in" ? "Easy" : "Community recipe",
     emoji: "🍽️", desc: recipe.desc || ""
   };
 }
@@ -215,20 +224,120 @@ const allowedPreferenceIngredients = new Set([
   "carrot", "longganisa", "hotdog", "noodles", "mung beans", "eggplant", "banana",
   "bean sprouts", "ginger", "misua", "pandesal"
 ]);
-const allowedMealCategories = new Set(["all", "breakfast", "lunch", "dinner", "merienda", "ulam", "gulay"]);
+const allowedMealCategories = new Set(["all", "breakfast", "lunch", "dinner", "dessert", "other", "merienda", "ulam", "gulay"]);
 
 app.get("/api/profile", signedInUser, asyncRoute(async (req, res) => {
   const account = await User.findById(req.account.sub)
-    .select("username email role createdAt preferences bookmarks")
+    .select("username email role bio createdAt preferences bookmarks")
     .populate({ path: "bookmarks", match: { verified: true } });
   if (!account) return res.status(404).json({ error: "Account not found." });
   const created = await CommunityRecipe.find({ submittedBy: account._id }).sort({ createdAt: -1 }).limit(100).lean();
   res.json({
-    user: { username: account.username || "", email: account.email, role: account.role, createdAt: account.createdAt },
+    user: { id: String(account._id), username: account.username || "", email: account.email, role: account.role, bio: account.bio || "", createdAt: account.createdAt },
     preferences: account.preferences || { ingredients: [], category: "all", minPrice: 0, maxPrice: 500 },
     bookmarks: (account.bookmarks || []).filter(Boolean).map(publicRecipe),
     createdRecipes: created.map(recipe => ({ ...publicRecipe(recipe), reviewStatus: recipe.rejected ? "rejected" : recipe.verified ? "verified" : "pending" }))
   });
+}));
+
+// Meal plans are account-private. These endpoints require the signed-in session and are
+// intentionally omitted from member profiles and admin user detail responses.
+app.get("/api/profile/meal-plan", signedInUser, asyncRoute(async (req, res) => {
+  const start = typeof req.query.start === "string" ? req.query.start : "";
+  const end = typeof req.query.end === "string" ? req.query.end : "";
+  const isDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")) && new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value;
+  if (!isDate(start) || !isDate(end) || start > end || (Date.parse(end) - Date.parse(start)) / 86400000 > 6) {
+    return res.status(400).json({ error: "Choose a valid seven-day date range." });
+  }
+  const account = await User.findById(req.account.sub).select("mealPlans").lean();
+  if (!account) return res.status(404).json({ error: "Account not found." });
+  const plans = (account.mealPlans || []).filter(plan => plan.date >= start && plan.date <= end);
+  const recipeIds = plans.flatMap(plan => (plan.meals || []).map(meal => meal.recipe));
+  const recipes = await CommunityRecipe.find({ _id: { $in: recipeIds }, verified: true });
+  const recipeMap = new Map(recipes.map(recipe => [String(recipe._id), publicRecipe(recipe)]));
+  res.json({ plans: plans.map(plan => ({ date: plan.date, meals: plan.meals.flatMap(meal => {
+    const recipe = recipeMap.get(String(meal.recipe));
+    return recipe ? [{ mealType: meal.mealType, servings: meal.servings, recipe }] : [];
+  }) })) });
+}));
+
+app.put("/api/profile/meal-plan/:date", signedInUser, asyncRoute(async (req, res) => {
+  const date = req.params.date;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z")) || new Date(date + "T00:00:00Z").toISOString().slice(0, 10) !== date) {
+    return res.status(400).json({ error: "Enter a valid meal plan date." });
+  }
+  const requestedMeals = Array.isArray(req.body?.meals) ? req.body.meals : null;
+  const mealTypes = new Set(["breakfast", "lunch", "dinner", "dessert"]);
+  if (!requestedMeals || requestedMeals.length > 4 || requestedMeals.some(meal =>
+    !mealTypes.has(meal?.mealType) || !mongoose.isValidObjectId(meal?.recipeId) || !Number.isInteger(Number(meal?.servings)) || Number(meal.servings) < 1 || Number(meal.servings) > 20
+  ) || new Set(requestedMeals.map(meal => meal.mealType)).size !== requestedMeals.length) {
+    return res.status(400).json({ error: "Choose at most one valid recipe per meal and 1–20 servings." });
+  }
+  const recipeIds = requestedMeals.map(meal => meal.recipeId);
+  const available = await CommunityRecipe.find({ _id: { $in: recipeIds }, verified: true }).select("_id");
+  if (available.length !== new Set(recipeIds.map(String)).size) return res.status(400).json({ error: "Meal plans can only use verified recipes." });
+  const account = await User.findById(req.account.sub).select("mealPlans");
+  if (!account) return res.status(404).json({ error: "Account not found." });
+  let plan = account.mealPlans.find(item => item.date === date);
+  if (!requestedMeals.length) {
+    if (plan) { account.mealPlans.splice(account.mealPlans.indexOf(plan), 1); await account.save(); }
+    return res.json({ date, savedMeals: 0 });
+  }
+  if (!plan) {
+    if (account.mealPlans.length >= 400) return res.status(409).json({ error: "Your saved plan has reached its 400-day limit. Delete your account plans before adding more dates." });
+    account.mealPlans.push({ date, meals: [] });
+    plan = account.mealPlans[account.mealPlans.length - 1];
+  }
+  plan.meals = requestedMeals.map(meal => ({ mealType: meal.mealType, recipe: meal.recipeId, servings: Number(meal.servings) }));
+  await account.save();
+  res.json({ date, savedMeals: plan.meals.length });
+}));
+
+app.get("/api/members/:id", signedInUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid member id." });
+  const member = await User.findById(req.params.id).select("username bio createdAt").lean();
+  if (!member) return res.status(404).json({ error: "Member not found." });
+  const recipes = await CommunityRecipe.find({ submittedBy: member._id, verified: true, isAnonymous: false }).sort({ reviewedAt: -1 }).limit(100);
+  res.json({ member: { id: String(member._id), username: member.username, bio: member.bio || "", joinedAt: member.createdAt, recipes: recipes.map(publicRecipe) } });
+}));
+
+app.patch("/api/profile/account", signedInUser, asyncRoute(async (req, res) => {
+  const body = req.body || {};
+  const currentEmail = typeof body.currentEmail === "string" ? body.currentEmail.trim().toLowerCase() : "";
+  const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+  const account = await User.findById(req.account.sub).select("+passwordHash username email role");
+  if (!account) return res.status(404).json({ error: "Account not found." });
+  if (currentEmail !== account.email || !currentPassword || !(await bcrypt.compare(currentPassword, account.passwordHash))) {
+    return res.status(401).json({ error: "Current email or password is incorrect." });
+  }
+  let changed = false;
+  if (body.username !== undefined) {
+    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+    if (!/^[a-z]{3,24}$/.test(username)) return res.status(400).json({ error: "Username must be 3–24 letters only." });
+    if (username !== account.username && await User.exists({ _id: { $ne: account._id }, username })) return res.status(409).json({ error: "That username is already in use." });
+    account.username = username; changed = true;
+  }
+  if (body.email !== undefined) {
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ error: "Enter a valid new email address." });
+    if (email !== account.email && await User.exists({ _id: { $ne: account._id }, email })) return res.status(409).json({ error: "That email is already registered." });
+    account.email = email; changed = true;
+  }
+  if (body.bio !== undefined) {
+    if (typeof body.bio !== "string" || body.bio.trim().length > 500) return res.status(400).json({ error: "Profile description must be 500 characters or fewer." });
+    account.bio = body.bio.trim(); changed = true;
+  }
+  if (body.newPassword !== undefined && body.newPassword !== "") {
+    if (typeof body.newPassword !== "string" || Buffer.byteLength(body.newPassword, "utf8") < 8 || Buffer.byteLength(body.newPassword, "utf8") > 72 || body.newPassword !== body.confirmPassword) {
+      return res.status(400).json({ error: "New password and confirmation must match and be 8–72 bytes." });
+    }
+    account.passwordHash = await bcrypt.hash(body.newPassword, 12); changed = true;
+  }
+  if (!changed) return res.status(400).json({ error: "Enter a new username, email, or password." });
+  try { await account.save(); }
+  catch (error) { if (error.code === 11000) return res.status(409).json({ error: "That username or email is already in use." }); throw error; }
+  setSessionCookie(res, account);
+  res.json({ user: publicUser(account) });
 }));
 
 app.patch("/api/profile/preferences", signedInUser, asyncRoute(async (req, res) => {
@@ -307,10 +416,10 @@ app.post("/api/recipes", signedInUser, asyncRoute(async (req, res) => {
   const slug = name.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const author = await User.findById(req.account.sub).select("username email").lean();
   if (!author) return res.status(401).json({ error: "Your account is no longer available. Please log in again." });
-  if (!name || name.length > 80 || !Number.isFinite(price) || price < 1 || price > 500 ||
+  if (name.length < 2 || name.length > 80 || !/^[A-Za-z ]+$/.test(name) || !Number.isFinite(price) || price < 1 || price > 500 ||
       !Number.isInteger(time) || time < 1 || time > 600 ||
       !Number.isInteger(prepTime) || prepTime < 0 || prepTime > 600 || !Number.isInteger(servings) || servings < 1 || servings > 100 ||
-      !["breakfast", "lunch", "dinner", "merienda", "ulam", "gulay"].includes(category) ||
+      !["breakfast", "lunch", "dinner", "dessert", "other"].includes(category) ||
       !ingredients.length || ingredients.length > 40 || ingredients.some(item => item.length > 80) ||
       steps.length < 3 || steps.length > 20 || steps.some(step => step.length < 35 || step.length > 700) ||
       typeof body.desc !== "string" || body.desc.trim().length < 20 || body.desc.length > 500 ||
@@ -374,6 +483,61 @@ app.get("/api/admin/recipes/pending", adminUser, asyncRoute(async (_req, res) =>
   res.json({ recipes: pending });
 }));
 
+app.get("/api/admin/recipes/:id", adminUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid recipe id." });
+  const recipe = await CommunityRecipe.findOne({ _id: req.params.id, source: "community" }).populate("submittedBy", "username email");
+  if (!recipe) return res.status(404).json({ error: "Community recipe not found." });
+  res.json({ recipe });
+}));
+
+app.patch("/api/admin/recipes/:id", adminUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid recipe id." });
+  const body = req.body || {};
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const ingredients = Array.isArray(body.ingredients) ? body.ingredients.map(item => String(item).trim()).filter(Boolean) : [];
+  const steps = Array.isArray(body.steps) ? body.steps.map(item => String(item).trim()).filter(Boolean) : [];
+  const allergens = Array.isArray(body.allergens) ? body.allergens.map(item => String(item).trim()).filter(Boolean).slice(0, 20) : [];
+  const price = Number(body.price), time = Number(body.time), prepTime = Number(body.prepTime || 0), servings = Number(body.servings || 1);
+  if (name.length < 2 || name.length > 80 || !/^[A-Za-z ]+$/.test(name) || !Number.isFinite(price) || price < 1 || price > 500 ||
+      !Number.isInteger(time) || time < 1 || time > 600 || !Number.isInteger(prepTime) || prepTime < 0 || prepTime > 600 ||
+      !Number.isInteger(servings) || servings < 1 || servings > 100 || !["breakfast", "lunch", "dinner", "dessert", "other"].includes(body.category) ||
+      !ingredients.length || ingredients.length > 40 || ingredients.some(item => item.length > 80) || steps.length < 3 || steps.length > 20 || steps.some(step => step.length < 35 || step.length > 700) ||
+      typeof body.desc !== "string" || body.desc.trim().length < 20 || body.desc.length > 500 || (body.tips && (typeof body.tips !== "string" || body.tips.length > 2000))) {
+    return res.status(400).json({ error: "Check the recipe name, meal type, times, description, ingredients, and detailed steps." });
+  }
+  const existing = await CommunityRecipe.findOne({ _id: req.params.id, source: "community" });
+  if (!existing) return res.status(404).json({ error: "Community recipe not found." });
+  const update = { name, slug: name.toLowerCase().trim().replace(/\s+/g, "-") + "-" + Date.now().toString(36), price, time, prepTime, servings, category: body.category,
+    desc: body.desc.trim(), ingredients, steps, allergens, tips: String(body.tips || "").trim(), verified: false, rejected: false, reviewedAt: null };
+  let newImageId = null;
+  if (body.imageData) {
+    const match = typeof body.imageData === "string" && body.imageData.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) return res.status(400).json({ error: "Use a JPG, PNG, or WebP image." });
+    const data = Buffer.from(match[2], "base64");
+    const signatures = { jpeg: data[0] === 0xff && data[1] === 0xd8, png: data.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])), webp: data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP" };
+    if (data.length > 5 * 1024 * 1024 || !signatures[match[1]]) return res.status(400).json({ error: "Choose a valid JPG, PNG, or WebP image up to 5 MB." });
+    const image = await RecipeImage.create({ contentType: { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" }[match[1]], data });
+    newImageId = image._id; update.imageUrl = "/api/recipe-images/" + image.id;
+  }
+  try {
+    const recipe = await CommunityRecipe.findOneAndUpdate({ _id: existing._id, source: "community" }, { $set: update }, { new: true });
+    if (newImageId && existing.imageUrl.startsWith("/api/recipe-images/")) await RecipeImage.deleteOne({ _id: existing.imageUrl.split("/").pop() });
+    return res.json({ recipe, message: "Recipe updated and returned to admin review." });
+  } catch (error) {
+    if (newImageId) await RecipeImage.deleteOne({ _id: newImageId });
+    throw error;
+  }
+}));
+
+app.delete("/api/admin/recipes/:id", adminUser, asyncRoute(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid recipe id." });
+  const recipe = await CommunityRecipe.findOneAndDelete({ _id: req.params.id, source: "community" });
+  if (!recipe) return res.status(404).json({ error: "Community recipe not found." });
+  if (recipe.imageUrl.startsWith("/api/recipe-images/")) await RecipeImage.deleteOne({ _id: recipe.imageUrl.split("/").pop() });
+  await User.updateMany({ bookmarks: recipe._id }, { $pull: { bookmarks: recipe._id } });
+  res.json({ message: "Community recipe removed." });
+}));
+
 app.post("/api/admin/recipes/:id/approve", adminUser, asyncRoute(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid recipe id." });
   const recipe = await CommunityRecipe.findOneAndUpdate(
@@ -395,13 +559,13 @@ app.post("/api/admin/recipes/:id/reject", adminUser, asyncRoute(async (req, res)
 }));
 
 app.get("/api/admin/users", adminUser, asyncRoute(async (_req, res) => {
-  const users = await User.find().select("_id username email role banned banReason createdAt").sort({ createdAt: -1 }).limit(500).lean();
+  const users = await User.find().select("_id username email bio role banned banReason createdAt").sort({ createdAt: -1 }).limit(500).lean();
   res.json({ users });
 }));
 
 app.get("/api/admin/users/:id", adminUser, asyncRoute(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid account id." });
-  const account = await User.findById(req.params.id).select("_id username email role banned banReason preferences bookmarks createdAt updatedAt").populate({ path: "bookmarks", match: { verified: true } }).lean();
+  const account = await User.findById(req.params.id).select("_id username email bio role banned banReason preferences bookmarks createdAt updatedAt").populate({ path: "bookmarks", match: { verified: true } }).lean();
   if (!account) return res.status(404).json({ error: "Account not found." });
   const recipes = await CommunityRecipe.find({ submittedBy: account._id }).sort({ createdAt: -1 }).select("name category price verified rejected createdAt").lean();
   res.json({ user: { ...account, bookmarks: (account.bookmarks || []).filter(Boolean).map(publicRecipe), recipes } });
@@ -441,9 +605,7 @@ app.patch("/api/admin/users/:id/role", adminUser, asyncRoute(async (req, res) =>
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid account id." });
   const role = req.body?.role;
   if (!["user", "admin"].includes(role)) return res.status(400).json({ error: "Role must be user or admin." });
-  if (String(req.account.sub) === req.params.id && role === "user") {
-    return res.status(400).json({ error: "You cannot remove your own admin role here." });
-  }
+  if (String(req.account.sub) === req.params.id) return res.status(400).json({ error: "You cannot change your own role." });
   const account = await User.findByIdAndUpdate(req.params.id, { $set: { role } }, { new: true, runValidators: true })
     .select("_id username email role createdAt").lean();
   if (!account) return res.status(404).json({ error: "Account not found." });
@@ -625,6 +787,12 @@ app.get("/favicon.svg", (_req, res) => {
 app.get("/recipe.html", (_req, res) => {
   res.sendFile(path.join(__dirname, "recipe.html"));
 });
+app.get("/profile.html", (_req, res) => {
+  res.sendFile(path.join(__dirname, "profile.html"));
+});
+app.get("/member.html", (_req, res) => {
+  res.sendFile(path.join(__dirname, "member.html"));
+});
 app.get("/create-recipe.html", (_req, res) => {
   res.sendFile(path.join(__dirname, "create-recipe.html"));
 });
@@ -701,11 +869,14 @@ async function seedBuiltInRecipes() {
   } else {
     console.log(`Built-in MongoDB recipe catalog is ready (${recipes.length} recipes).`);
   }
-  for (const name of ["Pancit Canton Gulay", "Sardinas with Misua", "Pritong Itlog at Kamatis", "Banana Turon", "Pandesal Pizza"]) {
-    const recipe = recipes.find(item => item.name === name);
-    if (!recipe) continue;
-    const slug = name.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    await CommunityRecipe.updateOne({ slug, source: "built-in", directionsVersion: { $ne: 2 } }, { $set: { steps: recipe.steps, directionsVersion: 2 } });
+  // Bring every built-in recipe up to the reviewed, detailed directions in the seed file.
+  // The version guard means this migration runs once and does not overwrite later edits.
+  for (const recipe of recipes) {
+    const slug = recipe.name.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    await CommunityRecipe.updateOne(
+      { slug, source: "built-in", directionsVersion: { $ne: 2 } },
+      { $set: { steps: recipe.steps, directionsVersion: 2 } }
+    );
   }
 }
 

@@ -14,16 +14,17 @@
   </style>
 </head>
 <body class="recipe-page">
-  <header class="topbar"><div class="wrap nav"><a class="brand" href="/" aria-label="CookTipid home"><span>COOK<span>TIPID</span></span></a><a class="text-link" href="/">← Back to meals</a></div></header>
+  <header class="topbar"><div class="wrap nav"><a class="brand" href="/" aria-label="CookTipid home"><span>COOK<span>TIPID</span></span></a><a id="back-link" class="text-link" href="/">← Back to meals</a></div></header>
   <main class="wrap submission-wrap">
     <section class="submission-card">
       <span class="eyebrow">Community cookbook · Admin review required</span>
       <h1>Share your recipe</h1>
+      <p id="edit-mode" class="submission-intro" hidden>Admin edit: saving changes sends this recipe back to the review queue.</p>
       <p class="submission-intro">Add enough detail for another home cook to make your meal safely and successfully. Your submission stays private until an admin reviews it. Public anonymity is optional; admins can still see the account that submitted it.</p>
       <form id="recipe-form">
         <div class="submission-grid">
-          <div class="field"><label for="name">Recipe name</label><input id="name" name="name" required maxlength="80" placeholder="e.g. Garlic kangkong with egg"></div>
-          <div class="field"><label for="category">Meal type</label><select id="category" name="category" required><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner" selected>Dinner</option><option value="merienda">Merienda</option><option value="ulam">Ulam</option><option value="gulay">Gulay</option></select></div>
+          <div class="field"><label for="name">Recipe name</label><input id="name" name="name" required minlength="2" maxlength="80" pattern="[A-Za-z ]+" title="Use letters and spaces only." placeholder="e.g. Garlic kangkong with egg"></div>
+          <div class="field"><label for="category">Meal type</label><select id="category" name="category" required><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner" selected>Dinner</option><option value="dessert">Dessert</option><option value="other">Others</option></select></div>
           <div class="field wide"><label for="desc">Short description</label><textarea id="desc" name="desc" required minlength="20" maxlength="500" placeholder="Describe the flavor, texture, and what makes this dish useful or special."></textarea></div>
           <div class="field"><label for="price">Estimated cost per serving (₱)</label><input id="price" name="price" type="number" min="1" max="500" required placeholder="75"></div>
           <div class="field"><label for="servings">Number of servings</label><input id="servings" name="servings" type="number" min="1" max="100" value="2" required></div>
@@ -33,7 +34,7 @@
           <div class="field wide"><label for="steps">Detailed cooking steps (one step per paragraph)</label><textarea class="steps-area" id="steps" name="steps" required placeholder="For each step, include quantities, heat level, approximate time, and how to tell when it is done."></textarea><p class="form-help">At least 3 steps, 35–700 characters each. Include safe doneness cues where relevant.</p></div>
           <div class="field wide"><label for="allergens">Allergens (optional, comma-separated)</label><input id="allergens" name="allergens" maxlength="500" placeholder="egg, fish, soy, peanuts"></div>
           <div class="field wide"><label for="tips">Cooking tips or substitutions (optional)</label><textarea id="tips" name="tips" maxlength="2000" placeholder="Share storage advice, substitutions, or ways to adjust the flavor."></textarea></div>
-          <div class="field wide"><label for="image">Recipe photo (optional, JPG/PNG/WebP up to 5 MB)</label><input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"><img id="preview" class="image-preview" alt="Selected recipe preview"></div>
+          <div class="field wide"><label for="image">Recipe photo (optional, JPG/PNG/WebP up to 5 MB)</label><input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"><p class="form-help" id="image-help">Choose a photo to attach to the recipe.</p><img id="preview" class="image-preview" alt="Selected recipe preview"></div>
           <label class="anonymous-choice wide"><input type="checkbox" name="anonymous"> Show my recipe as anonymous to other users</label>
         </div>
         <div class="submission-actions"><button id="submit" class="primary-btn" type="submit">Send recipe for admin review →</button><a href="/">Cancel</a></div>
@@ -47,6 +48,8 @@
     const submitButton = document.getElementById("submit");
     const imageInput = document.getElementById("image");
     const preview = document.getElementById("preview");
+    const editId = new URLSearchParams(location.search).get("edit");
+    form.elements.name.addEventListener("input", event => { event.currentTarget.value = event.currentTarget.value.replace(/[^A-Za-z ]/g, ""); });
     imageInput.addEventListener("change", () => {
       const file = imageInput.files[0];
       preview.style.display = "none";
@@ -65,16 +68,41 @@
         const steps = String(data.get("steps")).split(/\n\s*\n|\r?\n/).map(s => s.trim()).filter(Boolean);
         const ingredients = String(data.get("ingredients")).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
         const imageData = await readImage(imageInput.files[0]);
-        const response = await fetch("/api/recipes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        const payload = {
           name: String(data.get("name")).trim(), desc: String(data.get("desc")).trim(), price: Number(data.get("price")), time: Number(data.get("time")), prepTime: Number(data.get("prepTime")), servings: Number(data.get("servings")), category: data.get("category"), ingredients, steps,
-          allergens: String(data.get("allergens") || "").split(",").map(s => s.trim()).filter(Boolean), tips: String(data.get("tips") || "").trim(), imageData, anonymous: data.get("anonymous") === "on"
-        }) });
+          allergens: String(data.get("allergens") || "").split(",").map(s => s.trim()).filter(Boolean), tips: String(data.get("tips") || "").trim(), anonymous: data.get("anonymous") === "on"
+        };
+        if (imageData) payload.imageData = imageData;
+        const response = await fetch(editId ? "/api/admin/recipes/" + encodeURIComponent(editId) : "/api/recipes", { method: editId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
         const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not submit recipe.");
-        form.reset(); preview.removeAttribute("src"); preview.style.display = "none"; notice.textContent = "Recipe sent. It will appear after an admin approves it.";
+        if (editId) { notice.textContent = "Changes saved. The recipe is back in the admin review queue."; if (!document.getElementById("return-admin")) { const back = document.createElement("a"); back.id = "return-admin"; back.className = "text-link"; back.href = "/profile.html?view=admin"; back.textContent = "Return to admin review"; submitButton.insertAdjacentElement("afterend", back); } }
+        else { form.reset(); preview.removeAttribute("src"); preview.style.display = "none"; notice.textContent = "Recipe sent. It will appear after an admin approves it."; }
       } catch (error) { notice.textContent = error.message || "Could not submit recipe."; }
       finally { submitButton.disabled = false; submitButton.textContent = "Send recipe for admin review →"; }
     });
-    fetch("/api/auth/me").then(r => r.ok ? r.json() : Promise.reject()).then(result => { if (!result.user) throw new Error("Sign in required"); }).catch(() => { form.hidden = true; notice.innerHTML = 'Please <a href="/">log in</a> before submitting a community recipe.'; });
+    async function initialize() {
+      const authResponse = await fetch("/api/auth/me");
+      const auth = await authResponse.json();
+      if (!authResponse.ok || !auth.user) throw new Error("Please log in before submitting a community recipe.");
+      if (!editId) return;
+      if (!auth.user.isAdmin) throw new Error("Only an admin can edit a submitted recipe here.");
+      document.getElementById("back-link").href = "/profile.html?view=admin";
+      document.getElementById("back-link").textContent = "← Back to admin review";
+      const response = await fetch("/api/admin/recipes/" + encodeURIComponent(editId));
+      const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not load the recipe for editing.");
+      const recipe = result.recipe;
+      for (const key of ["name", "desc", "price", "time", "prepTime", "servings", "category", "tips"]) if (recipe[key] !== undefined && form.elements[key]) form.elements[key].value = recipe[key];
+      form.elements.ingredients.value = (recipe.ingredients || []).join("\n");
+      form.elements.steps.value = (recipe.steps || []).join("\n\n");
+      form.elements.allergens.value = (recipe.allergens || []).join(", ");
+      if (!["breakfast", "lunch", "dinner", "dessert"].includes(recipe.category)) form.elements.category.value = "other";
+      if (recipe.imageUrl) { preview.src = recipe.imageUrl; preview.style.display = "block"; }
+      document.getElementById("edit-mode").hidden = false;
+      document.getElementById("image-help").textContent = recipe.imageUrl ? "Current photo shown below. Choose a new image to replace it." : "Choose an optional JPG, PNG, or WebP image.";
+      document.querySelector("h1").textContent = "Edit community recipe";
+      submitButton.textContent = "Save changes for review →";
+    }
+    initialize().catch(error => { form.hidden = true; notice.textContent = error.message || "Please sign in with the right account."; });
   </script>
 </body>
 </html>
