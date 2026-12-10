@@ -4,8 +4,9 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#fffaf2">
   <title>My CookTipid Profile</title><link rel="stylesheet" href="/styles.css?v=backgrounds-2"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=ct-1">
   <style>
-    .profile-page{min-height:100vh;padding:30px 0 70px}.profile-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start}.profile-menu,.profile-content{background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}.profile-menu{padding:16px;position:sticky;top:84px}.profile-menu h2{font-size:1.1rem}.profile-menu button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-weight:700;cursor:pointer}.profile-menu button.active,.profile-menu button:hover{background:#eef5e9;color:var(--green-dark)}.profile-content{padding:clamp(20px,4vw,38px);min-height:460px}.profile-view[hidden],.profile-subview[hidden]{display:none}.profile-user{padding:20px;background:#f5f8f0;border-radius:16px;margin:20px 0}.profile-user strong,.profile-user span,.profile-user small{display:block}.profile-user span,.profile-user small{color:var(--muted)}.profile-bio{white-space:pre-wrap;margin:12px 0}.profile-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.profile-message{min-height:24px;color:var(--green-dark)}.profile-message.error{color:#9c3028}.profile-list{display:grid;gap:12px}.profile-entry,.admin-entry{padding:15px;border:1px solid var(--line);border-radius:13px;background:#fff}.profile-entry small,.admin-entry small{display:block;color:var(--muted);margin:5px 0}.profile-entry a,.admin-entry a{color:var(--green-dark);font-weight:750}.profile-danger{margin-top:35px;padding:17px;border:1px solid #efd1c8;border-radius:16px;background:#fff8f5}.profile-danger h3,.profile-danger p{margin-top:0}.profile-danger p{color:var(--muted)}.profile-toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.profile-toolbar input,.profile-toolbar select{min-height:42px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:#fff}.account-form{display:grid;gap:13px;max-width:650px}.account-form .field{margin:0}.account-form h3{margin:20px 0 0}.password-control{display:flex;gap:8px}.password-control input{flex:1;min-width:0}.password-toggle{border:1px solid #b7cdb0;border-radius:10px;background:white;color:var(--green-dark);padding:7px 11px;font-weight:700}.profile-danger input{display:block;width:100%;margin:8px 0 14px;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:10px}.admin-entry h3{margin:.1em 0}.admin-entry img{max-width:100%;max-height:240px;object-fit:contain;border-radius:12px}.admin-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.admin-users{display:grid;gap:10px}.admin-detail{margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#f8faf5}.admin-detail[hidden]{display:none}.admin-link{margin-top:10px!important;border:1px solid #cbdcbe!important;color:var(--green-dark)!important}.planner-week{display:grid;gap:14px}.planner-day{padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff}.planner-day h3{margin:0}.planner-day-header,.planner-day-total,.planner-week-total{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.planner-day-header small,.planner-cost{color:var(--muted)}.planner-meals{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;margin:14px 0}.planner-slot{display:grid;gap:7px;padding:12px;background:#f7f9f3;border-radius:12px}.planner-slot label{font-weight:700}.planner-slot select,.planner-slot input{width:100%;min-height:40px;padding:8px;border:1px solid var(--line);border-radius:9px;background:white}.planner-week-total{margin-top:18px;padding:16px;background:#edf5e8;border-radius:14px;font-weight:800}.planner-private{padding:10px 13px;background:#f5f8f0;border-radius:10px;color:var(--green-dark)}
+    .profile-page{min-height:100vh;padding:30px 0 70px}.profile-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start}.profile-menu,.profile-content{background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}.profile-menu{padding:16px;position:sticky;top:84px}.profile-menu h2{font-size:1.1rem}.profile-menu button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-weight:700;cursor:pointer}.profile-menu button[hidden]{display:none!important}.profile-menu button.active,.profile-menu button:hover{background:#eef5e9;color:var(--green-dark)}.profile-content{padding:clamp(20px,4vw,38px);min-height:460px}.profile-view[hidden],.profile-subview[hidden]{display:none}.profile-user{padding:20px;background:#f5f8f0;border-radius:16px;margin:20px 0}.profile-user strong,.profile-user span,.profile-user small{display:block}.profile-user span,.profile-user small{color:var(--muted)}.profile-bio{white-space:pre-wrap;margin:12px 0}.profile-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.profile-message{min-height:24px;color:var(--green-dark)}.profile-message.error{color:#9c3028}.profile-list{display:grid;gap:12px}.profile-entry,.admin-entry{padding:15px;border:1px solid var(--line);border-radius:13px;background:#fff}.profile-entry small,.admin-entry small{display:block;color:var(--muted);margin:5px 0}.profile-entry a,.admin-entry a{color:var(--green-dark);font-weight:750}.profile-danger{margin-top:35px;padding:17px;border:1px solid #efd1c8;border-radius:16px;background:#fff8f5}.profile-danger h3,.profile-danger p{margin-top:0}.profile-danger p{color:var(--muted)}.profile-toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.profile-toolbar input,.profile-toolbar select{min-height:42px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:#fff}.account-form{display:grid;gap:13px;max-width:650px}.account-form .field{margin:0}.account-form h3{margin:20px 0 0}.password-control{display:flex;gap:8px}.password-control input{flex:1;min-width:0}.password-toggle{border:1px solid #b7cdb0;border-radius:10px;background:white;color:var(--green-dark);padding:7px 11px;font-weight:700}.profile-danger input{display:block;width:100%;margin:8px 0 14px;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:10px}.admin-entry h3{margin:.1em 0}.admin-entry img{max-width:100%;max-height:240px;object-fit:contain;border-radius:12px}.admin-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.admin-users{display:grid;gap:10px}.admin-detail{margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#f8faf5}.admin-detail[hidden]{display:none}.admin-link{margin-top:10px!important;border:1px solid #cbdcbe!important;color:var(--green-dark)!important}.planner-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.planner-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.planner-weekday{text-align:center;font-size:.82rem;color:var(--muted);font-weight:700;padding:7px 2px}.planner-day{min-height:108px;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;cursor:pointer;overflow:hidden}.planner-day:hover,.planner-day.selected{border-color:var(--green);box-shadow:0 0 0 2px rgba(47,112,72,.14)}.planner-day.outside{opacity:.55}.planner-day.today .planner-day-number{color:var(--green-dark);font-weight:900}.planner-day-number{font-weight:800}.planner-day small{display:block;color:var(--muted);font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.planner-day-total{font-size:.72rem;font-weight:800;color:var(--green-dark)}.planner-selected{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff}.planner-selected-header,.planner-week-total{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.planner-meal-list{display:grid;gap:9px;margin:12px 0}.planner-meal{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px;background:#f7f9f3;border-radius:10px}.planner-picker{position:fixed;inset:0;z-index:100;background:rgba(18,31,21,.45);display:flex;justify-content:flex-end}.planner-picker[hidden]{display:none}.planner-picker-panel{width:min(940px,100%);height:100%;overflow:auto;background:#fffaf2;padding:22px;box-shadow:-15px 0 40px rgba(0,0,0,.18)}.planner-picker-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:18px}.planner-recipe-list{display:grid;gap:9px;max-height:65vh;overflow:auto}.planner-recipe-choice{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}.planner-recipe-choice.selected{border-color:var(--green);background:#f3f8ef}.planner-recipe-choice img,.planner-preview-image{width:100%;height:65px;object-fit:cover;border-radius:8px}.planner-recipe-choice small{display:block;color:var(--muted)}.planner-preview{position:sticky;top:0;align-self:start;padding:16px;border:1px solid var(--line);border-radius:14px;background:#f8faf5}.planner-preview-image{height:150px}.planner-preview select,.planner-preview input,.planner-search{width:100%;min-height:40px;margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:9px;background:white}.planner-bookmark{border:0;background:transparent;color:var(--green-dark);font-weight:800;cursor:pointer}.planner-week-total{margin-top:18px;padding:16px;background:#edf5e8;border-radius:14px;font-weight:800}
     @media(max-width:700px){.profile-layout{grid-template-columns:1fr}.profile-menu{position:static;display:flex;gap:4px;overflow:auto}.profile-menu h2{display:none}.profile-menu button{white-space:nowrap;width:auto}.profile-page{padding-top:18px}}
+    @media(max-width:600px){.planner-calendar{gap:3px}.planner-day{min-height:78px;padding:5px 3px;font-size:.82rem}.planner-day small{font-size:.62rem}.planner-picker-panel{padding:14px}.planner-picker-layout{grid-template-columns:1fr}.planner-preview{position:static}.planner-recipe-list{max-height:38vh}}
   </style>
 </head>
 <body class="recipe-page">
@@ -18,7 +19,8 @@
       <section class="profile-content">
         <p id="message" class="profile-message" role="status" aria-live="polite"></p>
         <section id="view-profile" class="profile-view"><div class="profile-user"><strong id="profile-name">Loading profile…</strong><small id="profile-joined"></small><p id="profile-bio" class="profile-bio"></p><button id="edit-profile" class="primary-btn" type="button">Edit profile</button></div><h2>My community recipes</h2><div id="own-profile-recipes" class="profile-list"></div></section>
-        <section id="view-planner" class="profile-view" hidden><h2>My meal plan</h2><p>Plan breakfast, lunch, dinner, or dessert for each date. Estimated cost uses each recipe’s estimated price per serving.</p><p class="planner-private">🔒 Private to your account. Other members cannot see your meal plan.</p><div class="profile-toolbar"><button id="planner-prev" class="auth-button" type="button">← Previous week</button><strong id="planner-range"></strong><button id="planner-next" class="auth-button" type="button">Next week →</button></div><p id="planner-message" class="profile-message" role="status" aria-live="polite"></p><div id="planner-week" class="planner-week"></div><div class="planner-week-total"><span>Weekly estimated total</span><strong id="planner-total">₱0</strong></div></section>
+        <section id="view-planner" class="profile-view" hidden><h2>My meal plan calendar</h2><p>Choose a date, add a meal, then pick a recipe and assign it to breakfast, lunch, dinner, or dessert.</p><p class="planner-private">🔒 Private to your account. Other members cannot see your meal plan.</p><div class="profile-toolbar"><button id="planner-prev" class="auth-button" type="button">← Previous month</button><strong id="planner-range"></strong><button id="planner-next" class="auth-button" type="button">Next month →</button></div><p id="planner-message" class="profile-message" role="status" aria-live="polite"></p><div id="planner-calendar" class="planner-calendar" aria-label="Meal plan calendar"></div><section class="planner-selected"><div class="planner-selected-header"><div><h3 id="planner-selected-date">Select a date</h3><p id="planner-selected-kind"></p></div><button id="planner-add-meal" class="primary-btn" type="button">＋ Add meal to this date</button></div><div id="planner-meal-list" class="planner-meal-list"></div><p>Daily estimated total: <strong id="planner-day-total">~₱0</strong></p></section><div class="planner-week-total"><span>Month’s estimated total</span><strong id="planner-total">~₱0</strong></div></section>
+        <div id="planner-picker" class="planner-picker" hidden><section class="planner-picker-panel" role="dialog" aria-modal="true" aria-labelledby="planner-picker-title"><div class="planner-toolbar"><div><h2 id="planner-picker-title">Choose a meal</h2><p id="planner-picker-date"></p></div><button id="planner-picker-close" class="auth-button" type="button">Close</button></div><div class="profile-toolbar"><input id="planner-search" class="planner-search" type="search" placeholder="Search meals or ingredients" aria-label="Search recipes"><button id="planner-show-all" class="auth-button active" type="button">All meals</button><button id="planner-show-saved" class="auth-button" type="button">Saved recipes</button></div><div class="planner-picker-layout"><div id="planner-recipe-list" class="planner-recipe-list"></div><aside id="planner-preview" class="planner-preview"><p>Select a recipe to preview it.</p></aside></div></section></div>
         <section id="view-edit" class="profile-view" hidden><button class="text-link" type="button" data-page="profile">← Back to profile</button><h2>Edit profile</h2>
           <form id="account-form" class="account-form">
             <div class="field"><label for="new-username">Username (letters only)</label><input id="new-username" name="username" minlength="3" maxlength="24" pattern="[A-Za-z]+" required autocomplete="username"></div>
@@ -45,15 +47,16 @@
   <script>
     const message = document.getElementById("message"), adminMessage = document.getElementById("admin-message");
     let profileData = null, adminRecipes = [], registeredUsers = [], selectedUserId = "";
-    let plannerOffset = 0, plannerRecipes = [], plannerDraft = {}, plannerStart = "";
+    let plannerMonthOffset = 0, plannerRecipes = [], plannerDraft = {}, plannerMonthStart = "", selectedPlannerDate = "", plannerSelectedRecipe = "", plannerSavedOnly = false;
     const el = (tag, text, className) => { const node = document.createElement(tag); node.textContent = text || ""; if (className) node.className = className; return node; };
     const say = (node, text, error = false) => { node.textContent = text; node.classList.toggle("error", error); };
     async function api(url, options = {}) { const response = await fetch(url, options); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Request failed."); return data; }
     function activatePage(name) {
+      if (name === "admin" && profileData?.user.role !== "admin") name = "profile";
       document.querySelectorAll("[data-page]").forEach(button => button.classList.toggle("active", button.dataset.page === name));
       document.querySelectorAll(".profile-view").forEach(view => view.hidden = view.id !== "view-" + name);
       if (name === "admin") loadAdminTab("recipes").catch(error => say(adminMessage, error.message, true));
-      if (name === "planner") loadPlannerWeek().catch(error => say(document.getElementById("planner-message"), error.message, true));
+      if (name === "planner") loadPlannerMonth().catch(error => say(document.getElementById("planner-message"), error.message, true));
     }
     document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => activatePage(button.dataset.page)));
     document.getElementById("edit-profile").addEventListener("click", () => activatePage("edit"));
@@ -61,76 +64,111 @@
     function mealLabel(category) { return ({ breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", dessert: "Dessert", other: "Others", merienda: "Others", ulam: "Others", gulay: "Others" })[category] || "Others"; }
     const plannerSlots = ["breakfast", "lunch", "dinner", "dessert"];
     function dateKey(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; }
-    function currentWeekStart() { const date = new Date(); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() - ((date.getDay() + 6) % 7) + plannerOffset * 7); return date; }
-    function plannerDateLabel(key, options = { weekday: "long", month: "short", day: "numeric" }) { return new Date(key + "T12:00:00").toLocaleDateString(undefined, options); }
-    function getDraftDay(date) { if (!plannerDraft[date]) plannerDraft[date] = Object.fromEntries(plannerSlots.map(slot => [slot, { recipeId: "", servings: 1 }])); return plannerDraft[date]; }
-    async function loadPlannerWeek() {
-      const startDate = currentWeekStart(); plannerStart = dateKey(startDate);
-      const endDate = new Date(startDate); endDate.setDate(endDate.getDate() + 6); const end = dateKey(endDate);
-      say(document.getElementById("planner-message"), "Loading your private plan…");
-      const [recipeResult, planResult] = await Promise.all([
-        plannerRecipes.length ? Promise.resolve({ recipes: plannerRecipes }) : api("/api/recipes"),
-        api(`/api/profile/meal-plan?start=${encodeURIComponent(plannerStart)}&end=${encodeURIComponent(end)}`)
-      ]);
-      plannerRecipes = recipeResult.recipes || [];
-      for (let offset = 0; offset < 7; offset++) {
-        const date = new Date(startDate); date.setDate(date.getDate() + offset); plannerDraft[dateKey(date)] = Object.fromEntries(plannerSlots.map(slot => [slot, { recipeId: "", servings: 1 }]));
-      }
-      for (const plan of planResult.plans || []) for (const meal of plan.meals || []) {
-        if (!plannerDraft[plan.date]) continue;
-        plannerDraft[plan.date][meal.mealType] = { recipeId: meal.recipe.id, servings: meal.servings || 1 };
-      }
-      document.getElementById("planner-range").textContent = `${plannerDateLabel(plannerStart, { month: "short", day: "numeric" })} – ${plannerDateLabel(end, { month: "short", day: "numeric", year: "numeric" })}`;
-      renderPlannerWeek(startDate); say(document.getElementById("planner-message"), "");
+    function plannerDateLabel(key, options = { weekday: "long", month: "short", day: "numeric", year: "numeric" }) { return new Date(key + "T12:00:00").toLocaleDateString(undefined, options); }
+    function monthGridStart() { const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() + plannerMonthOffset); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() - date.getDay()); return date; }
+    function emptyDay() { return Object.fromEntries(plannerSlots.map(slot => [slot, null])); }
+    function getDraftDay(date) { if (!plannerDraft[date]) plannerDraft[date] = emptyDay(); return plannerDraft[date]; }
+    function dateMealCost(date) { return Object.values(getDraftDay(date)).reduce((sum, meal) => { const recipe = meal && plannerRecipes.find(item => item.id === meal.recipeId); return sum + (recipe ? recipe.price * meal.servings : 0); }, 0); }
+    async function loadPlannerMonth() {
+      const first = new Date(); first.setDate(1); first.setMonth(first.getMonth() + plannerMonthOffset); first.setHours(0,0,0,0); plannerMonthStart = dateKey(first);
+      const gridStart = monthGridStart(), gridEnd = new Date(gridStart); gridEnd.setDate(gridEnd.getDate() + 41); const start = dateKey(gridStart), end = dateKey(gridEnd);
+      say(document.getElementById("planner-message"), "Loading your private calendar…");
+      const [recipeResult, planResult] = await Promise.all([plannerRecipes.length ? Promise.resolve({ recipes: plannerRecipes }) : api("/api/recipes"), api(`/api/profile/meal-plan?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`)]);
+      plannerRecipes = recipeResult.recipes || []; plannerDraft = {};
+      for (const plan of planResult.plans || []) { plannerDraft[plan.date] = emptyDay(); for (const meal of plan.meals || []) plannerDraft[plan.date][meal.mealType] = { recipeId: meal.recipe.id, servings: meal.servings || 1 }; }
+      if (!selectedPlannerDate || selectedPlannerDate.slice(0,7) !== plannerMonthStart.slice(0,7)) selectedPlannerDate = plannerMonthStart;
+      document.getElementById("planner-range").textContent = new Date(plannerMonthStart + "T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      renderPlannerCalendar(gridStart); renderSelectedPlannerDate(); say(document.getElementById("planner-message"), "");
     }
-    function renderPlannerWeek(startDate) {
-      const week = document.getElementById("planner-week"); week.replaceChildren();
-      for (let offset = 0; offset < 7; offset++) {
-        const date = new Date(startDate); date.setDate(date.getDate() + offset); const key = dateKey(date), day = el("article", "", "planner-day"); day.dataset.date = key;
-        const header = el("div", "", "planner-day-header"); header.append(el("h3", plannerDateLabel(key)), el("small", [0, 6].includes(date.getDay()) ? "Weekend" : "Weekday")); day.append(header);
-        const slots = el("div", "", "planner-meals");
-        for (const slot of plannerSlots) {
-          const saved = getDraftDay(key)[slot], field = el("div", "", "planner-slot");
-          const label = el("label", slot[0].toUpperCase() + slot.slice(1));
-          const select = document.createElement("select"); select.dataset.slot = slot; select.setAttribute("aria-label", `${slot} recipe for ${plannerDateLabel(key)}`);
-          const placeholder = el("option", "Choose a recipe…"); placeholder.value = ""; select.append(placeholder);
-          for (const recipe of plannerRecipes) { const option = el("option", `${recipe.name} · ${mealLabel(recipe.category)} · ~₱${recipe.price}/serving`); option.value = recipe.id; select.append(option); }
-          select.value = saved.recipeId;
-          const servingsLabel = el("label", "Servings"); const servings = document.createElement("input"); servings.type = "number"; servings.min = "1"; servings.max = "20"; servings.step = "1"; servings.value = String(saved.servings); servings.dataset.servings = slot; servings.setAttribute("aria-label", `${slot} servings for ${plannerDateLabel(key)}`);
-          const cost = el("small", "No recipe selected", "planner-cost"); cost.dataset.cost = slot;
-          field.append(label, select, servingsLabel, servings, cost); slots.append(field);
-        }
-        day.append(slots);
-        const totalLine = el("div", "", "planner-day-total"); totalLine.append(el("span", "Daily estimate")); const total = el("strong", "₱0"); total.dataset.dayTotal = "true"; totalLine.append(total);
-        const save = el("button", "Save this date", "primary-btn"); save.type = "button"; save.dataset.saveDate = key; totalLine.append(save); day.append(totalLine); week.append(day);
+    function renderPlannerCalendar(gridStart) {
+      const calendar = document.getElementById("planner-calendar"); calendar.replaceChildren();
+      ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(day => calendar.append(el("strong", day, "planner-weekday")));
+      const today = dateKey(new Date()); let monthTotal = 0;
+      for (let i = 0; i < 42; i++) {
+        const date = new Date(gridStart); date.setDate(date.getDate() + i); const key = dateKey(date), total = dateMealCost(key); if (key.slice(0,7) === plannerMonthStart.slice(0,7)) monthTotal += total;
+        const cell = el("button", "", "planner-day"); cell.type = "button"; cell.dataset.date = key;
+        if (key.slice(0,7) !== plannerMonthStart.slice(0,7)) cell.classList.add("outside");
+        if (key === selectedPlannerDate) cell.classList.add("selected"); if (key === today) cell.classList.add("today");
+        cell.append(el("span", String(date.getDate()), "planner-day-number"));
+        const meals = Object.entries(getDraftDay(key)).filter(([,meal]) => meal);
+        meals.slice(0,2).forEach(([slot,meal]) => { const recipe = plannerRecipes.find(item => item.id === meal.recipeId); cell.append(el("small", `${slot}: ${recipe?.name || "Meal"}`)); });
+        if (meals.length > 2) cell.append(el("small", `+${meals.length - 2} more`));
+        if (total) cell.append(el("small", `~₱${total}`, "planner-day-total"));
+        cell.setAttribute("aria-label", `${plannerDateLabel(key)}${meals.length ? `, ${meals.length} planned meals` : ", no meals planned"}`); calendar.append(cell);
       }
-      updatePlannerTotals();
+      document.getElementById("planner-total").textContent = `~₱${monthTotal}`;
     }
-    function updatePlannerTotals() {
-      let weekTotal = 0;
-      document.querySelectorAll(".planner-day").forEach(day => {
-        let dayTotal = 0; const draft = getDraftDay(day.dataset.date);
-        for (const slot of plannerSlots) {
-          const select = day.querySelector(`[data-slot="${slot}"]`), input = day.querySelector(`[data-servings="${slot}"]`), recipe = plannerRecipes.find(item => item.id === select.value), servings = Math.max(1, Math.min(20, Number(input.value) || 1));
-          input.disabled = !recipe; draft[slot] = { recipeId: select.value, servings };
-          const estimate = recipe ? recipe.price * servings : 0; dayTotal += estimate;
-          day.querySelector(`[data-cost="${slot}"]`).textContent = recipe ? `Estimated: ~₱${estimate} (${servings} × ₱${recipe.price}/serving)` : "No recipe selected";
-        }
-        weekTotal += dayTotal; day.querySelector("[data-day-total]").textContent = `~₱${dayTotal}`;
+    function renderSelectedPlannerDate() {
+      const key = selectedPlannerDate, meals = getDraftDay(key), list = document.getElementById("planner-meal-list");
+      document.getElementById("planner-selected-date").textContent = plannerDateLabel(key);
+      const weekday = new Date(key + "T12:00:00").getDay(); document.getElementById("planner-selected-kind").textContent = weekday === 0 || weekday === 6 ? "Weekend" : "Weekday";
+      list.replaceChildren();
+      const entries = Object.entries(meals).filter(([,meal]) => meal);
+      if (!entries.length) list.append(el("p", "No meals planned for this date yet."));
+      for (const [slot, meal] of entries) {
+        const recipe = plannerRecipes.find(item => item.id === meal.recipeId); if (!recipe) continue;
+        const row = el("article", "", "planner-meal"); row.append(el("span", `${slot[0].toUpperCase()+slot.slice(1)} · ${recipe.name} · ${meal.servings} serving${meal.servings === 1 ? "" : "s"}`), el("strong", `~₱${recipe.price * meal.servings}`));
+        const remove = el("button", "Remove", "planner-bookmark"); remove.type = "button"; remove.dataset.removeMeal = slot; row.append(remove); list.append(row);
+      }
+      document.getElementById("planner-day-total").textContent = `~₱${dateMealCost(key)}`;
+      renderPlannerCalendar(monthGridStart());
+    }
+    async function savePlannerDate(date) {
+      const day = getDraftDay(date), meals = Object.entries(day).filter(([,meal]) => meal).map(([mealType,meal]) => ({ mealType, recipeId: meal.recipeId, servings: meal.servings }));
+      await api(`/api/profile/meal-plan/${encodeURIComponent(date)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ meals }) });
+    }
+    document.getElementById("planner-calendar").addEventListener("click", event => { const cell = event.target.closest("[data-date]"); if (cell) { selectedPlannerDate = cell.dataset.date; renderSelectedPlannerDate(); } });
+    document.getElementById("planner-add-meal").addEventListener("click", () => { plannerSelectedRecipe = ""; document.getElementById("planner-picker-date").textContent = `Adding a meal for ${plannerDateLabel(selectedPlannerDate)}`; document.getElementById("planner-search").value = ""; plannerSavedOnly = false; document.getElementById("planner-picker").hidden = false; renderPlannerRecipeChoices(); });
+    document.getElementById("planner-picker-close").addEventListener("click", () => { document.getElementById("planner-picker").hidden = true; });
+    document.getElementById("planner-picker").addEventListener("click", event => { if (event.target.id === "planner-picker") document.getElementById("planner-picker").hidden = true; });
+    document.getElementById("planner-search").addEventListener("input", renderPlannerRecipeChoices);
+    document.getElementById("planner-show-all").addEventListener("click", () => { plannerSavedOnly = false; document.getElementById("planner-show-all").classList.add("active"); document.getElementById("planner-show-saved").classList.remove("active"); renderPlannerRecipeChoices(); });
+    document.getElementById("planner-show-saved").addEventListener("click", () => { plannerSavedOnly = true; document.getElementById("planner-show-saved").classList.add("active"); document.getElementById("planner-show-all").classList.remove("active"); renderPlannerRecipeChoices(); });
+    function renderPlannerRecipeChoices() {
+      const list = document.getElementById("planner-recipe-list"), term = document.getElementById("planner-search").value.trim().toLowerCase(), savedIds = new Set((profileData?.bookmarks || []).map(recipe => recipe.id)); list.replaceChildren();
+      const recipes = plannerRecipes.filter(recipe => (!plannerSavedOnly || savedIds.has(recipe.id)) && (!term || [recipe.name,recipe.desc,...(recipe.ingredients||[])].some(value => String(value).toLowerCase().includes(term))));
+      if (!recipes.length) list.append(el("p", plannerSavedOnly ? "No saved recipes match." : "No recipes match your search."));
+      for (const recipe of recipes) {
+        const card = el("article", "", "planner-recipe-choice"); if (recipe.id === plannerSelectedRecipe) card.classList.add("selected");
+        if (recipe.imageUrl) { const image = document.createElement("img"); image.src = recipe.imageUrl; image.alt = ""; image.onerror = () => image.remove(); card.append(image); } else card.append(el("span", "🍽️"));
+        const info = el("button", "", "planner-recipe-info"); info.type = "button"; info.append(el("strong", recipe.name), el("small", `${mealLabel(recipe.category)} · ~₱${recipe.price}/serving`)); info.addEventListener("click", () => { plannerSelectedRecipe = recipe.id; renderPlannerRecipeChoices(); renderPlannerPreview(recipe); }); card.append(info);
+        const bookmark = el("button", savedIds.has(recipe.id) ? "♥ Saved" : "♡ Save", "planner-bookmark"); bookmark.type = "button"; bookmark.addEventListener("click", () => togglePlannerBookmark(recipe)); card.append(bookmark); list.append(card);
+      }
+      if (plannerSelectedRecipe) { const selected = plannerRecipes.find(recipe => recipe.id === plannerSelectedRecipe); if (selected) renderPlannerPreview(selected); }
+    }
+    function renderPlannerPreview(recipe) {
+      const preview = document.getElementById("planner-preview"); preview.replaceChildren();
+      if (recipe.imageUrl) { const image = document.createElement("img"); image.className = "planner-preview-image"; image.src = recipe.imageUrl; image.alt = recipe.name; image.onerror = () => image.remove(); preview.append(image); }
+      preview.append(el("span", mealLabel(recipe.category), "eyebrow"), el("h3", recipe.name), el("p", recipe.desc || ""), el("p", `~₱${recipe.price} per serving · ${recipe.time} min`));
+      preview.append(el("h4", "Ingredients")); const ingredientList = document.createElement("ul"); (recipe.ingredients || []).forEach(item => ingredientList.append(el("li", item))); preview.append(ingredientList);
+      preview.append(el("h4", "Cooking steps")); const stepList = document.createElement("ol"); (recipe.steps || []).forEach(item => stepList.append(el("li", item))); preview.append(stepList);
+      const label = el("label", "Add as"); const type = document.createElement("select"); type.id = "planner-add-type";
+      for (const slot of plannerSlots) { const option = el("option", slot[0].toUpperCase()+slot.slice(1)); option.value = slot; type.append(option); }
+      const servingLabel = el("label", "Servings"); const servings = document.createElement("input"); servings.id = "planner-add-servings"; servings.type = "number"; servings.min = "1"; servings.max = "20"; servings.value = "1";
+      const add = el("button", "Add to meal plan", "primary-btn"); add.type = "button"; add.addEventListener("click", async () => {
+        const slot = type.value, day = getDraftDay(selectedPlannerDate);
+        if (day[slot] && !confirm(`Replace the existing ${slot} meal for this date?`)) return;
+        day[slot] = { recipeId: recipe.id, servings: Math.max(1, Math.min(20, Number(servings.value) || 1)) };
+        add.disabled = true; say(document.getElementById("planner-message"), "Saving meal to your private plan…");
+        try { await savePlannerDate(selectedPlannerDate); document.getElementById("planner-picker").hidden = true; renderSelectedPlannerDate(); say(document.getElementById("planner-message"), "Meal added to your plan."); }
+        catch (error) { say(document.getElementById("planner-message"), error.message, true); }
+        finally { add.disabled = false; }
       });
-      document.getElementById("planner-total").textContent = `~₱${weekTotal}`;
+      preview.append(label,type,servingLabel,servings,add);
     }
-    document.getElementById("planner-week").addEventListener("change", event => { if (event.target.matches("[data-slot], [data-servings]")) updatePlannerTotals(); });
-    document.getElementById("planner-week").addEventListener("click", async event => {
-      const button = event.target.closest("[data-save-date]"); if (!button) return;
-      const date = button.dataset.saveDate, draft = getDraftDay(date), meals = plannerSlots.filter(slot => draft[slot].recipeId).map(slot => ({ mealType: slot, recipeId: draft[slot].recipeId, servings: draft[slot].servings }));
-      button.disabled = true; say(document.getElementById("planner-message"), `Saving ${plannerDateLabel(date)}…`);
-      try { await api(`/api/profile/meal-plan/${encodeURIComponent(date)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ meals }) }); say(document.getElementById("planner-message"), `${plannerDateLabel(date)} saved privately.`); }
+    async function togglePlannerBookmark(recipe) {
+      try { await api(`/api/profile/bookmarks/${encodeURIComponent(recipe.id)}`, { method: "POST" }); profileData = await api("/api/profile"); renderPlannerRecipeChoices(); }
       catch (error) { say(document.getElementById("planner-message"), error.message, true); }
-      finally { button.disabled = false; }
+    }
+    document.getElementById("planner-meal-list").addEventListener("click", async event => {
+      const button = event.target.closest("[data-remove-meal]"); if (!button) return; const slot = button.dataset.removeMeal, meal = getDraftDay(selectedPlannerDate)[slot];
+      if (!confirm(`Remove this ${slot} meal from your plan?`)) return;
+      getDraftDay(selectedPlannerDate)[slot] = null;
+      try { await savePlannerDate(selectedPlannerDate); renderSelectedPlannerDate(); say(document.getElementById("planner-message"), "Meal removed from your plan."); }
+      catch (error) { getDraftDay(selectedPlannerDate)[slot] = meal; say(document.getElementById("planner-message"), error.message, true); }
     });
-    document.getElementById("planner-prev").addEventListener("click", () => { plannerOffset--; loadPlannerWeek().catch(error => say(document.getElementById("planner-message"), error.message, true)); });
-    document.getElementById("planner-next").addEventListener("click", () => { plannerOffset++; loadPlannerWeek().catch(error => say(document.getElementById("planner-message"), error.message, true)); });
+    document.getElementById("planner-prev").addEventListener("click", () => { plannerMonthOffset--; selectedPlannerDate = ""; loadPlannerMonth().catch(error => say(document.getElementById("planner-message"), error.message, true)); });
+    document.getElementById("planner-next").addEventListener("click", () => { plannerMonthOffset++; selectedPlannerDate = ""; loadPlannerMonth().catch(error => say(document.getElementById("planner-message"), error.message, true)); });
     function makeRecipeCard(recipe, status = "") {
       const card = el("article", "", "profile-entry"); card.append(el("strong", recipe.name)); card.append(el("small", `${mealLabel(recipe.category)} · ~₱${recipe.price}/serving${status ? " · " + status : ""}`));
       if (recipe.verified) { const link = el("a", "View full recipe →"); link.href = "/recipe.html?id=" + encodeURIComponent(recipe.slug || recipe.id); card.append(link); }
@@ -152,7 +190,8 @@
       document.getElementById("current-email").value = account.email;
       document.getElementById("new-email").value = account.email;
       document.getElementById("bio").value = account.bio || "";
-      document.getElementById("admin-menu").hidden = account.role !== "admin";
+      const adminMenu = document.getElementById("admin-menu");
+      if (account.role === "admin") adminMenu.hidden = false; else adminMenu.remove();
       document.getElementById("bookmark-list").replaceChildren();
       if (profileData.bookmarks.length) profileData.bookmarks.forEach(recipe => document.getElementById("bookmark-list").append(makeRecipeCard(recipe)));
       else document.getElementById("bookmark-list").append(el("p", "No saved recipes yet."));

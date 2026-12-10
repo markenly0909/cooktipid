@@ -54,7 +54,7 @@ The profile page's Admin control lists pending community recipes with their phot
 
 Users can save pantry, meal-type, and budget preferences in their account. The recipe list uses these saved choices to filter meals; every selected pantry ingredient must be present in a matching recipe. **My cookbook** shows account information, saved recipe bookmarks, and the user's submitted recipes. Community recipe authors can choose to appear anonymous publicly; admins still see the submitter's account details in the review panel.
 
-The private **Meal planner** in `/profile.html` lets a signed-in user assign verified recipes to Breakfast, Lunch, Dinner, and Dessert slots for each date in a Monday–Sunday week. Weekdays and weekends are labeled; each date is saved independently to the account. Estimated cost is recipe cost per serving multiplied by the selected serving count, with daily and weekly totals. Clearing all meal slots for a date removes that saved date. Meal plans are available only through the signed-in user's own account endpoint and are not included in public member profiles or admin user detail views.
+The private **Meal planner** in `/profile.html` shows a month calendar. A signed-in user selects a date, opens the recipe picker, previews a recipe in the side panel, chooses a meal slot and servings, then adds it to that date. The picker can show all verified recipes or only saved bookmarks. Estimated cost is the recipe's price per serving multiplied by servings; the calendar shows daily and monthly totals. Each date is saved independently to the account. Meal plans are available only through the signed-in user's own account endpoint and are not included in public member profiles or admin user detail views.
 
 ## Deploy
 

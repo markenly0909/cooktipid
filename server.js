@@ -246,8 +246,8 @@ app.get("/api/profile/meal-plan", signedInUser, asyncRoute(async (req, res) => {
   const start = typeof req.query.start === "string" ? req.query.start : "";
   const end = typeof req.query.end === "string" ? req.query.end : "";
   const isDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")) && new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value;
-  if (!isDate(start) || !isDate(end) || start > end || (Date.parse(end) - Date.parse(start)) / 86400000 > 6) {
-    return res.status(400).json({ error: "Choose a valid seven-day date range." });
+  if (!isDate(start) || !isDate(end) || start > end || (Date.parse(end) - Date.parse(start)) / 86400000 > 41) {
+    return res.status(400).json({ error: "Choose a valid calendar month range." });
   }
   const account = await User.findById(req.account.sub).select("mealPlans").lean();
   if (!account) return res.status(404).json({ error: "Account not found." });
