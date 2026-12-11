@@ -1,7 +1,7 @@
 # CookTipid account setup
 
 The site uses a Node.js/Express API for account registration, login, logout, and community recipes. The API connects to the MongoDB deployment you provide; it does not create or provision a MongoDB server or cluster.
-Visitors must log in or register before the app content is shown. Registration asks for one username made of 3–24 letters only, birthday, and matching password and confirmation fields. A six-digit verification code is emailed before the new account can log in. MongoDB stores that username as the account name; it no longer stores a duplicate `name` field. Logging out asks for confirmation.
+Visitors must log in or register before the app content is shown. Registration asks for one username made of 3–24 letters only, email, and matching password and confirmation fields. A successful registration signs the new account in immediately. MongoDB stores that username as the account name; it no longer stores a duplicate `name` field. Logging out asks for confirmation.
 
 ## Run locally
 
@@ -9,8 +9,7 @@ Visitors must log in or register before the app content is shown. Registration a
 2. Copy `.env.example` to `.env`.
 3. Set `MONGODB_URI` to your MongoDB connection string. The database name can be part of the URI; use a MongoDB database user with access to that database.
 4. Replace `JWT_SECRET` with a random secret of at least 32 characters. Keep `.env` private and never commit it.
-5. Configure email verification by creating an email API key with Resend and verifying a sender domain, then set `RESEND_API_KEY` and `EMAIL_FROM` in `.env`. These are server-only secrets. Resend's REST API accepts a sender, recipient, subject, and message at its email endpoint; see the [Resend email API](https://resend.com/docs/api-reference/emails/send-email). If email settings are missing or rejected, registration stops and removes the incomplete account.
-6. Install dependencies and start the app:
+5. Install dependencies and start the app:
 
    ```sh
    npm install
@@ -41,9 +40,9 @@ Set a long random `RECIPE_REVIEW_TOKEN` in the server environment. Keep it priva
 
 The recipe form asks contributors to include ingredient amounts, heat levels, cooking times, and doneness cues. Its price field is the estimated ingredient cost for the whole batch and listed yield, not a per-serving price. Treat this as a local shopping estimate: prices vary, and buying full-size store packages can cost more than the quantities used. Shared recipes require at least three detailed steps, each 35–700 characters, and remain private until an admin checks and approves them. Directions are guidance; cooks should follow package instructions and safe doneness temperatures for their ingredients.
 
-## Email verification and password recovery
+## Password recovery
 
-New accounts must enter the six-digit code sent to their email within ten minutes. Codes are stored only as hashes, and the verification page can request a replacement. Existing accounts remain verified. For password recovery, email-only resets are unsafe, so the app uses a recovery code. The code is generated after registration is verified (or at the next login for older accounts that do not have one), shown once, and stored only as a hash. Save it somewhere private. The Forgot password form asks for the account email or username, recovery code, and matching new password fields. A successful reset rotates the code and displays the replacement once. Login, verification, and reset attempts are rate limited.
+For password recovery, the app uses a recovery code. The code is generated at registration (or at the next login for older accounts that do not have one), shown once, and stored only as a hash. Save it somewhere private. The Forgot password form asks for the account email or username, recovery code, and matching new password fields. A successful reset rotates the code and displays the replacement once. Login and reset attempts are rate limited.
 
 ## Admin panel
 

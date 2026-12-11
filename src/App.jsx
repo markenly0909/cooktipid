@@ -42,10 +42,8 @@ function App() {
   const [authMode, setAuthMode] = useState("login");
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
-  const [authNotice, setAuthNotice] = useState("");
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [recoveryCodeNotice, setRecoveryCodeNotice] = useState("");
-  const [pendingVerificationEmail, setPendingVerificationEmail] = useState("");
   const [profile, setProfile] = useState(null);
   const [profileError, setProfileError] = useState("");
   const [profileBusy, setProfileBusy] = useState(false);
@@ -154,7 +152,6 @@ function App() {
     const form = event.currentTarget;
     const data = new FormData(form);
     setAuthError("");
-    setAuthNotice("");
     setAuthSubmitting(true);
     try {
       const requestBody = authMode === "register"
@@ -162,11 +159,8 @@ function App() {
             username: String(data.get("username") || "").trim(),
             email: String(data.get("email") || "").trim(),
             password: String(data.get("password") || ""),
-            confirmPassword: String(data.get("confirmPassword") || ""),
-            birthday: String(data.get("birthday") || "")
+            confirmPassword: String(data.get("confirmPassword") || "")
           }
-        : authMode === "verify"
-          ? { email: pendingVerificationEmail, code: String(data.get("verificationCode") || "").trim() }
         : authMode === "forgot"
           ? {
               identifier: String(data.get("identifier") || "").trim(),
@@ -179,7 +173,6 @@ function App() {
               password: String(data.get("password") || "")
             };
       const endpoint = authMode === "register" ? "/api/auth/register"
-        : authMode === "verify" ? "/api/auth/verify-email"
         : authMode === "forgot" ? "/api/auth/forgot-password" : "/api/auth/login";
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -194,35 +187,14 @@ function App() {
         setAuthError("");
         return;
       }
-      if (authMode === "register") {
-        setPendingVerificationEmail(result.email);
-        setAuthMode("verify");
-        setAuthError("");
-        return;
-      }
-      setPendingVerificationEmail("");
       setUser(result.user);
       setRecoveryCodeNotice(result.recoveryCode || "");
-      showToast(authMode === "verify" ? "Email verified. Your account is ready." : "Welcome back!");
+      showToast(authMode === "register" ? "Account created. Welcome to CookTipid!" : "Welcome back!");
     } catch (error) {
       setAuthError(error.message || "Could not connect to the account service.");
     } finally {
       setAuthSubmitting(false);
     }
-  }
-
-  async function resendVerificationCode() {
-    setAuthError(""); setAuthNotice(""); setAuthSubmitting(true);
-    try {
-      const response = await fetch("/api/auth/resend-verification", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: pendingVerificationEmail })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not send a new code.");
-      setAuthNotice(result.message || "A new code was sent.");
-    } catch (error) { setAuthError(error.message || "Could not send a new code."); }
-    finally { setAuthSubmitting(false); }
   }
 
   async function logout() {
@@ -242,7 +214,6 @@ function App() {
   function switchAuthMode(nextMode) {
     document.querySelector(".auth-form")?.reset();
     setAuthError("");
-    setAuthNotice("");
     setRecoveryCodeNotice("");
     setAuthMode(nextMode);
   }
@@ -295,14 +266,13 @@ function App() {
             <span>COOK<span>TIPID</span></span>
           </a>
           <h1 id="auth-title">
-            {authMode === "register" ? "Create an account" : authMode === "forgot" ? "Reset your password" : authMode === "verify" ? "Verify your email" : "Welcome back"}
+            {authMode === "register" ? "Create an account" : authMode === "forgot" ? "Reset your password" : "Welcome back"}
           </h1>
           <p className="auth-description">
             {authMode === "register"
               ? "Create your account to continue to CookTipid."
               : authMode === "forgot"
                 ? "Use your email or username and saved recovery code. No email service is needed."
-                : authMode === "verify" ? `Enter the six-digit code sent to ${pendingVerificationEmail}.`
                 : "Log in to continue to CookTipid."}
           </p>
           {recoveryCodeNotice && <div className="recovery-notice" role="status">
@@ -310,13 +280,10 @@ function App() {
             <span>It is shown once and is needed to reset your password.</span>
           </div>}
           <form key={authMode} className="auth-form" onSubmit={submitAuth}>
-            {authMode === "verify" && <div className="field"><label htmlFor="verification-code">Email verification code</label><input id="verification-code" name="verificationCode" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required autoComplete="one-time-code" placeholder="6-digit code" /></div>}
             {authMode === "register" && <div className="field">
               <label htmlFor="auth-username">Username</label>
               <input id="auth-username" name="username" autoComplete="username" autoFocus required minLength="3" maxLength="24" pattern="[A-Za-z]+" title="Use letters only." placeholder="3–24 letters only" />
             </div>}
-            {authMode === "register" && <div className="field"><label htmlFor="auth-birthday">Birthday</label><input id="auth-birthday" name="birthday" type="date" required max={new Date().toISOString().slice(0, 10)} autoComplete="bday" /></div>}
-            {authMode !== "verify" && <>
             <div className="field">
               <label htmlFor="auth-identifier">{authMode === "register" ? "Email" : "Email or username"}</label>
               <input
@@ -341,30 +308,26 @@ function App() {
             <PasswordInput id="auth-password" name="password" label="Password" autoComplete={authMode === "register" ? "new-password" : "current-password"} required minLength="8" maxLength="72" placeholder="At least 8 characters" />
             {authMode === "register" && <PasswordInput id="auth-confirm-password" name="confirmPassword" label="Confirm password" required minLength="8" maxLength="72" autoComplete="new-password" placeholder="Type your password again" />}
             </>}
-            </>}
             {authError && <p className="auth-error" role="alert">{authError}</p>}
-            {authNotice && <p className="auth-success" role="status">{authNotice}</p>}
             <button className="primary-btn auth-submit" type="submit" disabled={authSubmitting}>
               {authSubmitting
                 ? "Please wait…"
                 : authMode === "register"
                   ? "Create account"
-                  : authMode === "verify" ? "Verify email and continue"
                   : authMode === "forgot" ? "Change password" : "Log in"}
             </button>
           </form>
-          {authMode === "verify" && <p className="auth-switch"><button type="button" disabled={authSubmitting} onClick={resendVerificationCode}>Resend code</button></p>}
           {authMode === "login" && <p className="auth-switch">
             <button type="button" onClick={() => switchAuthMode("forgot")}>Forgot password?</button>
           </p>}
           <p className="auth-switch">
-            {authMode === "register" ? "Already have an account?" : authMode === "forgot" ? "Remembered it?" : authMode === "verify" ? "Need to start over?" : "New to CookTipid?"}
+            {authMode === "register" ? "Already have an account?" : authMode === "forgot" ? "Remembered it?" : "New to CookTipid?"}
             {" "}
             <button
               type="button"
-              onClick={() => switchAuthMode(authMode === "register" || authMode === "forgot" || authMode === "verify" ? "login" : "register")}
+              onClick={() => switchAuthMode(authMode === "register" || authMode === "forgot" ? "login" : "register")}
             >
-              {authMode === "register" || authMode === "forgot" || authMode === "verify" ? "Log in" : "Register"}
+              {authMode === "register" || authMode === "forgot" ? "Log in" : "Register"}
             </button>
           </p>
         </section>
