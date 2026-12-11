@@ -64,7 +64,8 @@
     function monthGridStart() { const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() + plannerMonthOffset); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() - date.getDay()); return date; }
     function emptyDay() { return Object.fromEntries(plannerSlots.map(slot => [slot, null])); }
     function getDraftDay(date) { if (!plannerDraft[date]) plannerDraft[date] = emptyDay(); return plannerDraft[date]; }
-    function dateMealCost(date) { return Object.values(getDraftDay(date)).reduce((sum, meal) => { const recipe = meal && plannerRecipes.find(item => item.id === meal.recipeId); return sum + (recipe ? recipe.price * meal.servings : 0); }, 0); }
+    function mealCostForServings(recipe, servings) { return Math.round(Number(recipe.price) * Math.max(1, Number(servings) || 1) / Math.max(1, Number(recipe.servings) || 1)); }
+    function dateMealCost(date) { return Object.values(getDraftDay(date)).reduce((sum, meal) => { const recipe = meal && plannerRecipes.find(item => item.id === meal.recipeId); return sum + (recipe ? mealCostForServings(recipe, meal.servings) : 0); }, 0); }
     async function loadPlannerMonth() {
       const first = new Date(); first.setDate(1); first.setMonth(first.getMonth() + plannerMonthOffset); first.setHours(0,0,0,0); plannerMonthStart = dateKey(first);
       const gridStart = monthGridStart(), gridEnd = new Date(gridStart); gridEnd.setDate(gridEnd.getDate() + 41); const start = dateKey(gridStart), end = dateKey(gridEnd);
@@ -103,7 +104,7 @@
       if (!entries.length) list.append(el("p", "No meals planned for this date yet."));
       for (const [slot, meal] of entries) {
         const recipe = plannerRecipes.find(item => item.id === meal.recipeId); if (!recipe) continue;
-        const row = el("article", "", "planner-meal"); row.append(el("span", `${slot[0].toUpperCase()+slot.slice(1)} · ${recipe.name} · ${meal.servings} serving${meal.servings === 1 ? "" : "s"}`), el("strong", `~₱${recipe.price * meal.servings}`));
+        const row = el("article", "", "planner-meal"); row.append(el("span", `${slot[0].toUpperCase()+slot.slice(1)} · ${recipe.name} · ${meal.servings} serving${meal.servings === 1 ? "" : "s"}`), el("strong", `~₱${mealCostForServings(recipe, meal.servings)}`));
         const remove = el("button", "Remove", "planner-bookmark"); remove.type = "button"; remove.dataset.removeMeal = slot; row.append(remove); list.append(row);
       }
       document.getElementById("planner-day-total").textContent = `~₱${dateMealCost(key)}`;
@@ -127,7 +128,7 @@
       for (const recipe of recipes) {
         const card = el("article", "", "planner-recipe-choice"); if (recipe.id === plannerSelectedRecipe) card.classList.add("selected");
         if (recipe.imageUrl) { const image = document.createElement("img"); image.src = recipe.imageUrl; image.alt = ""; image.onerror = () => image.remove(); card.append(image); } else card.append(el("span", "🍽️"));
-        const info = el("button", "", "planner-recipe-info"); info.type = "button"; info.append(el("strong", recipe.name), el("small", `${mealLabel(recipe.category)} · ~₱${recipe.price}/serving`)); info.addEventListener("click", () => { plannerSelectedRecipe = recipe.id; renderPlannerRecipeChoices(); renderPlannerPreview(recipe); }); card.append(info);
+        const info = el("button", "", "planner-recipe-info"); info.type = "button"; info.append(el("strong", recipe.name), el("small", `${mealLabel(recipe.category)} · batch ~₱${recipe.price} · serves ${recipe.servings || 1}`)); info.addEventListener("click", () => { plannerSelectedRecipe = recipe.id; renderPlannerRecipeChoices(); renderPlannerPreview(recipe); }); card.append(info);
         const bookmark = el("button", savedIds.has(recipe.id) ? "♥ Saved" : "♡ Save", "planner-bookmark"); bookmark.type = "button"; bookmark.addEventListener("click", () => togglePlannerBookmark(recipe)); card.append(bookmark); list.append(card);
       }
       if (plannerSelectedRecipe) { const selected = plannerRecipes.find(recipe => recipe.id === plannerSelectedRecipe); if (selected) renderPlannerPreview(selected); }
@@ -135,12 +136,14 @@
     function renderPlannerPreview(recipe) {
       const preview = document.getElementById("planner-preview"); preview.replaceChildren();
       if (recipe.imageUrl) { const image = document.createElement("img"); image.className = "planner-preview-image"; image.src = recipe.imageUrl; image.alt = recipe.name; image.onerror = () => image.remove(); preview.append(image); }
-      preview.append(el("span", mealLabel(recipe.category), "eyebrow"), el("h3", recipe.name), el("p", recipe.desc || ""), el("p", `~₱${recipe.price} per serving · ${recipe.time} min`));
+      preview.append(el("span", mealLabel(recipe.category), "eyebrow"), el("h3", recipe.name), el("p", recipe.desc || ""), el("p", `Whole recipe estimate: ~₱${recipe.price} · serves ${recipe.servings || 1} · ${recipe.time} min cooking`));
       preview.append(el("h4", "Ingredients")); const ingredientList = document.createElement("ul"); (recipe.ingredients || []).forEach(item => ingredientList.append(el("li", item))); preview.append(ingredientList);
       preview.append(el("h4", "Cooking steps")); const stepList = document.createElement("ol"); (recipe.steps || []).forEach(item => stepList.append(el("li", item))); preview.append(stepList);
       const label = el("label", "Add as"); const type = document.createElement("select"); type.id = "planner-add-type";
       for (const slot of plannerSlots) { const option = el("option", slot[0].toUpperCase()+slot.slice(1)); option.value = slot; type.append(option); }
       const servingLabel = el("label", "Servings"); const servings = document.createElement("input"); servings.id = "planner-add-servings"; servings.type = "number"; servings.min = "1"; servings.max = "20"; servings.value = "1";
+      const servingCost = el("p", `Estimated meal cost for 1 serving: ~₱${mealCostForServings(recipe, 1)}`);
+      servings.addEventListener("input", () => { servingCost.textContent = `Estimated meal cost for ${Math.max(1, Number(servings.value) || 1)} serving${Number(servings.value) === 1 ? "" : "s"}: ~₱${mealCostForServings(recipe, servings.value)}`; });
       const add = el("button", "Add to meal plan", "primary-btn"); add.type = "button"; add.addEventListener("click", async () => {
         const slot = type.value, day = getDraftDay(selectedPlannerDate);
         if (day[slot] && !confirm(`Replace the existing ${slot} meal for this date?`)) return;
@@ -150,7 +153,7 @@
         catch (error) { say(document.getElementById("planner-message"), error.message, true); }
         finally { add.disabled = false; }
       });
-      preview.append(label,type,servingLabel,servings,add);
+      preview.append(label,type,servingLabel,servings,servingCost,add);
     }
     async function togglePlannerBookmark(recipe) {
       try { await api(`/api/profile/bookmarks/${encodeURIComponent(recipe.id)}`, { method: "POST" }); profileData = await api("/api/profile"); renderPlannerRecipeChoices(); }
@@ -166,7 +169,7 @@
     document.getElementById("planner-prev").addEventListener("click", () => { plannerMonthOffset--; selectedPlannerDate = ""; loadPlannerMonth().catch(error => say(document.getElementById("planner-message"), error.message, true)); });
     document.getElementById("planner-next").addEventListener("click", () => { plannerMonthOffset++; selectedPlannerDate = ""; loadPlannerMonth().catch(error => say(document.getElementById("planner-message"), error.message, true)); });
     function makeRecipeCard(recipe, status = "") {
-      const card = el("article", "", "profile-entry"); card.append(el("strong", recipe.name)); card.append(el("small", `${mealLabel(recipe.category)} · ~₱${recipe.price}/serving${status ? " · " + status : ""}`));
+      const card = el("article", "", "profile-entry"); card.append(el("strong", recipe.name)); card.append(el("small", `${mealLabel(recipe.category)} · ~₱${recipe.price} total · serves ${recipe.servings || 1}${status ? " · " + status : ""}`));
       if (recipe.verified) { const link = el("a", "View full recipe →"); link.href = "/recipe.html?id=" + encodeURIComponent(recipe.slug || recipe.id); card.append(link); }
       return card;
     }
@@ -236,7 +239,7 @@
       for (const recipe of adminRecipes) {
         const card = el("article", "", "admin-entry"); card.append(el("h3", recipe.name));
         card.append(el("p", `Submitted by: ${recipe.submittedBy?.username ? "@" + recipe.submittedBy.username : recipe.creatorSnapshot?.username ? "@" + recipe.creatorSnapshot.username : "Anonymous"} · ${recipe.submittedBy?.email || recipe.creatorSnapshot?.email || "Account details unavailable"}${recipe.isAnonymous ? " · anonymous publicly" : ""}`));
-        card.append(el("p", `${mealLabel(recipe.category)} · ₱${recipe.price}/serving · ${recipe.servings || 1} servings · ${recipe.prepTime || 0} min prep · ${recipe.time} min cook`));
+        card.append(el("p", `${mealLabel(recipe.category)} · ₱${recipe.price} total · serves ${recipe.servings || 1} · ${recipe.prepTime || 0} min prep · ${recipe.time} min cook`));
         card.append(el("p", recipe.desc));
         if (recipe.imageUrl) { const image = document.createElement("img"); image.src = recipe.imageUrl; image.alt = recipe.name + " photo"; card.append(image); }
         card.append(el("h4", "Ingredients")); const ingredients = document.createElement("ul"); (recipe.ingredients || []).forEach(item => ingredients.append(el("li", item))); card.append(ingredients);

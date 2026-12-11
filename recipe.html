@@ -49,7 +49,7 @@
         if (recipe.authorId) { const link = addText(author, "a", "@" + recipe.authorName); link.href = "/member.html?id=" + encodeURIComponent(recipe.authorId); }
         else author.append(document.createTextNode(recipe.authorName));
       }
-      addText(content, "p", "~₱" + recipe.price + " per serving · " + recipe.servings + " servings · " + recipe.prepTime + " min prep · " + recipe.time + " min cooking", "full-recipe-meta");
+      addText(content, "p", "Estimated total for this recipe: ~₱" + recipe.price + " · serves " + recipe.servings + " · " + recipe.prepTime + " min prep · " + recipe.time + " min cooking", "full-recipe-meta");
       addText(content, "h2", "Ingredients");
       const ingredients = document.createElement("ul");
       recipe.ingredients.forEach(item => addText(ingredients, "li", item));

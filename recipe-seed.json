@@ -2,7 +2,7 @@
   {
     "name": "Sinangag at Itlog",
     "emoji": "🍳",
-    "price": 45,
+    "price": 90,
     "time": 15,
     "category": "breakfast",
     "difficulty": "Easy",
@@ -16,12 +16,14 @@
       "Use about 2 cups of cold cooked rice. Break up clumps with clean fingers or a spoon, and mince 3 garlic cloves.",
       "Warm 1 tablespoon oil in a pan over medium heat. Cook garlic for 30–60 seconds until pale golden, then add rice and stir for 3–4 minutes until steaming hot; season with salt.",
       "In a separate pan, fry 1 egg in a little oil over medium heat until the white is fully set. Serve over the hot rice."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Tortang Talong",
     "emoji": "🍆",
-    "price": 65,
+    "price": 130,
     "time": 25,
     "category": "dinner",
     "difficulty": "Easy",
@@ -36,12 +38,14 @@
       "Pierce 1 medium eggplant several times. Char over a medium flame, turning every few minutes, or roast at 220°C until soft throughout, about 20–30 minutes. Cool, peel, and flatten while keeping the stem attached.",
       "Beat 2 eggs with 2 tablespoons finely chopped onion and tomato, plus a pinch each of salt and pepper.",
       "Heat 1 tablespoon oil over medium heat. Dip the eggplant in the egg mixture and fry 3–4 minutes per side, until the egg is set and both sides are golden."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Ginisang Sardinas",
     "emoji": "🐟",
-    "price": 55,
+    "price": 110,
     "time": 15,
     "category": "dinner",
     "difficulty": "Easy",
@@ -56,12 +60,14 @@
       "Drain only if you prefer a thicker dish. Chop 1 small onion, 1 tomato, and 2 garlic cloves.",
       "Heat 1 tablespoon oil over medium heat. Cook garlic and onion for 2 minutes, then add tomato and cook 3–4 minutes until softened.",
       "Add 1 can sardines with its sauce. Simmer gently for 5 minutes, stirring carefully so the fish stays in pieces. Check that it is hot throughout; serve with rice."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Adobong Manok",
     "emoji": "🍗",
-    "price": 95,
+    "price": 380,
     "time": 45,
     "category": "dinner",
     "difficulty": "Easy",
@@ -75,12 +81,14 @@
       "For about 500 g chicken pieces, combine with ¼ cup soy sauce, ¼ cup vinegar, 4 crushed garlic cloves, and ½ teaspoon pepper. Rest 15 minutes in the refrigerator.",
       "Put chicken and marinade in a covered pot with ½ cup water. Bring to a gentle boil, then lower heat and simmer 25–35 minutes, turning pieces once, until the thickest pieces reach 74°C and are tender.",
       "Uncover and simmer 5–10 minutes to reduce the sauce, stirring occasionally. Serve hot with rice."
-    ]
+    ],
+    "servings": 4,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Ginisang Kangkong",
     "emoji": "🥬",
-    "price": 50,
+    "price": 100,
     "time": 12,
     "category": "lunch",
     "difficulty": "Easy",
@@ -94,13 +102,15 @@
       "Rinse 1 bunch kangkong well. Cut into 5 cm lengths, keeping stems separate from leaves; mince 2 garlic cloves and slice ½ onion.",
       "Heat 1 tablespoon oil in a wide pan over medium-high heat. Stir-fry garlic and onion for about 1 minute, then add stems and 2 tablespoons water; cook 2–3 minutes.",
       "Add leaves and a pinch of salt. Toss for 1–2 minutes, just until wilted and bright green, then serve."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Pork Giniling",
     "emoji": "🍛",
     "directionsVersion": 3,
-    "price": 100,
+    "price": 300,
     "time": 35,
     "category": "dinner",
     "difficulty": "Easy",
@@ -116,12 +126,14 @@
       "Dice 1 medium potato and 1 small carrot into roughly 1 cm cubes. Chop 1 tomato and ½ onion; mince 2 garlic cloves.",
       "Heat 1 tablespoon oil in a pot over medium heat. Cook garlic, onion, and tomato for 3 minutes. Add 250 g ground pork and break it into small pieces as it cooks.",
       "Add potato, carrot, and 1 cup water. Cover and simmer 15–20 minutes, stirring occasionally, until vegetables are fork-tender and the pork reaches 71°C (160°F) in several spots on a food thermometer. Season to taste."
-    ]
+    ],
+    "servings": 3,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Tokwa't Toyo",
     "emoji": "🧈",
-    "price": 55,
+    "price": 110,
     "time": 20,
     "category": "dinner",
     "difficulty": "Easy",
@@ -135,12 +147,14 @@
       "Drain a 300 g block of firm tofu and pat dry. Cut into 2 cm cubes; finely chop ¼ onion and 1 garlic clove.",
       "Heat 2 tablespoons oil in a nonstick pan over medium heat. Fry tofu in a single layer, turning occasionally for 8–10 minutes until golden on several sides; drain on a plate.",
       "Mix 2 tablespoons soy sauce, 1 tablespoon vinegar, onion, and garlic. Spoon over the tofu just before serving."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Tuna Fried Rice",
     "emoji": "🍚",
-    "price": 70,
+    "price": 140,
     "time": 15,
     "category": "dinner",
     "difficulty": "Easy",
@@ -155,12 +169,14 @@
       "Break up 2 cups cold cooked rice. Drain a 1 small can of tuna and mince 2 garlic cloves.",
       "Heat 1 tablespoon oil in a pan over medium heat. Cook garlic for 30 seconds, add tuna, and stir for 1 minute. Add rice and stir-fry 3–4 minutes until steaming hot.",
       "Move rice to one side. Add 1 beaten egg to the empty side and scramble until fully set, then mix into the rice and season to taste."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Pechay with Oyster Sauce",
     "emoji": "🥗",
-    "price": 60,
+    "price": 120,
     "time": 15,
     "category": "dinner",
     "difficulty": "Easy",
@@ -174,12 +190,14 @@
       "Rinse 1 bunch pechay and halve large leaves lengthwise. Mince 2 garlic cloves and slice ½ small onion.",
       "Heat 1 tablespoon oil in a pan over medium heat. Cook garlic and onion for 1 minute until fragrant, taking care not to brown the garlic.",
       "Add pechay stems and 2 tablespoons water; cover for 1 minute. Add leaves and 1 tablespoon oyster sauce, then toss 1–2 minutes until leaves wilt and stems are just tender."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Chicken Tinola",
     "emoji": "🍲",
-    "price": 100,
+    "price": 400,
     "time": 45,
     "category": "dinner",
     "difficulty": "Easy",
@@ -195,12 +213,14 @@
       "Cut 500 g chicken into serving pieces. Slice 1 thumb-sized piece of ginger and ½ onion; mince 2 garlic cloves. Rinse and drain 1 cup malunggay leaves.",
       "Heat 1 tablespoon oil in a pot over medium heat. Cook ginger, garlic, and onion for 2 minutes. Add chicken and turn for 4–5 minutes until lightly browned.",
       "Add 5 cups water. Bring to a boil, skim foam, then cover and simmer 25–35 minutes until the thickest chicken pieces reach 74°C. Add malunggay for the last 2 minutes; season and serve."
-    ]
+    ],
+    "servings": 4,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Ginisang Repolyo",
     "emoji": "🥬",
-    "price": 55,
+    "price": 165,
     "time": 18,
     "category": "lunch",
     "difficulty": "Easy",
@@ -215,12 +235,14 @@
       "Thinly slice ½ small cabbage and 1 carrot. Mince 2 garlic cloves and slice ½ onion.",
       "Heat 1 tablespoon oil in a wide pan over medium heat. Cook garlic and onion for about 1 minute, then add carrot and stir-fry for 2 minutes.",
       "Add cabbage and 2 tablespoons water. Stir-fry 3–5 minutes until tender but still slightly crisp; season with salt and pepper."
-    ]
+    ],
+    "servings": 3,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Pritong Itlog at Kamatis",
     "emoji": "🍅",
-    "price": 50,
+    "price": 100,
     "time": 10,
     "category": "breakfast",
     "difficulty": "Easy",
@@ -234,12 +256,14 @@
       "Slice 1 ripe tomato and ¼ onion. Arrange on a plate and season lightly with salt.",
       "Warm 1 teaspoon oil in a nonstick pan over medium heat. Crack in 2 eggs and cook 2–3 minutes until whites are fully set; cover briefly if you want the tops to set without flipping.",
       "Transfer the eggs to the plate with the tomato and onion. Check that each white is opaque and fully set, with no clear liquid remaining; if a white is still runny, return the pan to low heat for 30–60 seconds. Serve hot."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Ginisang Monggo",
     "emoji": "🥣",
-    "price": 65,
+    "price": 260,
     "time": 50,
     "category": "lunch",
     "difficulty": "Easy",
@@ -255,12 +279,14 @@
       "Rinse 1 cup mung beans and remove any debris. Put in a pot with 5 cups water; bring to a boil, then simmer partly covered for 35–45 minutes, stirring now and then, until soft. Add water if the pot gets dry.",
       "While beans cook, heat 1 tablespoon oil in a pan. Sauté 2 minced garlic cloves, ½ chopped onion, and 1 chopped tomato for 4–5 minutes until soft.",
       "Stir the sautéed vegetables into the beans. Simmer together for 5 minutes, add 1 cup malunggay leaves for the last 2 minutes, and season to taste."
-    ]
+    ],
+    "servings": 4,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Hotdog Omelet",
     "emoji": "🌭",
-    "price": 60,
+    "price": 120,
     "time": 15,
     "category": "breakfast",
     "difficulty": "Easy",
@@ -274,12 +300,14 @@
       "Slice 2 hotdogs and ¼ onion. Beat 3 eggs in a bowl with a small pinch of salt.",
       "Heat 1 teaspoon oil in a nonstick pan over medium heat. Cook hotdog and onion for 3–4 minutes, turning until browned.",
       "Pour in the eggs, lower heat to medium-low, and cook 3–5 minutes until the center is set. Fold and serve hot."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Pancit Canton Gulay",
     "emoji": "🍜",
-    "price": 70,
+    "price": 140,
     "time": 20,
     "category": "dinner",
     "difficulty": "Easy",
@@ -294,12 +322,14 @@
       "For 1 pack (about 80 g) pancit canton, prepare the noodles exactly as the package directs. If they are boiled, cook just until pliable, drain well, and reserve ¼ cup cooking water. Shred 1 cup cabbage, cut 1 small carrot into thin matchsticks, and slice ¼ onion.",
       "Warm 1 tablespoon oil in a wide pan over medium heat. Cook onion and carrot for 2–3 minutes, stirring, until the carrot begins to soften. Add cabbage and stir-fry 1–2 minutes until wilted but still slightly crisp; add 1–2 tablespoons water if the pan gets dry.",
       "Add the prepared noodles and the seasoning packet gradually, tossing for 1–2 minutes until evenly coated and steaming hot. Loosen with a spoonful of reserved water if needed. Taste before adding salt because packet seasoning can be salty; serve hot."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Sardinas with Misua",
     "emoji": "🍜",
-    "price": 75,
+    "price": 225,
     "time": 18,
     "category": "dinner",
     "difficulty": "Easy",
@@ -315,12 +345,14 @@
       "Slice ½ small onion and 1 medium tomato, then mince 2 garlic cloves. Bring 3 cups water or broth to a gentle boil in a pot; keep the canned sardines closed until ready to add.",
       "Heat 1 teaspoon oil in a separate pan over medium heat. Cook garlic and onion for about 2 minutes until fragrant and softened, add tomato, and cook 3–4 minutes until it breaks down. Transfer this mixture to the simmering broth, then add 1 can (about 155 g) sardines with its sauce.",
       "Simmer gently for 5 minutes until the sardines are hot throughout. Add 1 small bundle (about 50 g) misua and stir carefully for 1–2 minutes, just until tender; misua softens quickly. Season with pepper and serve immediately."
-    ]
+    ],
+    "servings": 3,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Chicken Adobo Flakes",
     "emoji": "🍗",
-    "price": 95,
+    "price": 285,
     "time": 30,
     "category": "dinner",
     "difficulty": "Medium",
@@ -334,12 +366,14 @@
       "Put 400 g boneless chicken, ¼ cup soy sauce, ¼ cup vinegar, 2 crushed garlic cloves, ½ cup water, and ½ teaspoon pepper in a pot.",
       "Bring to a boil, then cover and simmer gently for 20–25 minutes, turning once, until chicken reaches 74°C. Remove chicken and simmer the sauce 3–5 minutes.",
       "Shred chicken with two forks. Heat 1 tablespoon oil in a pan over medium heat and fry the shreds 5–8 minutes, stirring, until browned at the edges. Add a spoonful of sauce and serve."
-    ]
+    ],
+    "servings": 3,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Ginisang Pechay at Tokwa",
     "emoji": "🥘",
-    "price": 80,
+    "price": 160,
     "time": 20,
     "category": "dinner",
     "difficulty": "Easy",
@@ -354,12 +388,14 @@
       "Drain 200 g firm tofu and pat dry; cut into 2 cm cubes. Rinse 1 bunch pechay, separate stems and leaves, and chop 2 garlic cloves and ½ onion.",
       "Heat 1 tablespoon oil in a pan over medium heat. Fry tofu 6–8 minutes, turning until golden on several sides; transfer to a plate.",
       "Add garlic and onion to the pan and cook 1 minute. Add pechay stems and 2 tablespoons water for 2 minutes, then leaves and tofu; toss another 1–2 minutes until leaves wilt. Season to taste."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Longganisa Silog",
     "emoji": "🍳",
-    "price": 100,
+    "price": 300,
     "time": 20,
     "category": "breakfast",
     "difficulty": "Easy",
@@ -374,12 +410,14 @@
       "Place 3 longganisa links and ¼ cup water in a covered pan over medium-low heat. Simmer 8–12 minutes, turning once, until cooked through; follow the package directions if they differ.",
       "Remove the lid and cook, turning often, until the water evaporates and the links brown in their rendered fat, about 3–5 minutes. Keep the heat moderate so the sugar does not burn.",
       "In a separate pan, stir-fry 2 cups cooked rice with 2 minced garlic cloves in 1 tablespoon oil for 3–4 minutes until steaming hot. Fry an egg until its white is set; serve together."
-    ]
+    ],
+    "servings": 3,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Tuna Omelet",
     "emoji": "🐟",
-    "price": 70,
+    "price": 140,
     "time": 15,
     "category": "dinner",
     "difficulty": "Easy",
@@ -394,12 +432,14 @@
       "Drain 1 small can tuna. Beat 3 eggs and mix with tuna, 2 tablespoons chopped onion, and 2 tablespoons chopped tomato.",
       "Heat 1 tablespoon oil in a nonstick pan over medium heat. Pour in the egg mixture and spread it evenly; reduce heat to medium-low.",
       "Cook 3–5 minutes until the bottom is golden and the center is nearly set. Fold carefully and cook 1 more minute, until egg is fully set."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Ginisang Patatas",
     "emoji": "🥔",
-    "price": 60,
+    "price": 120,
     "time": 25,
     "category": "dinner",
     "difficulty": "Easy",
@@ -414,13 +454,15 @@
       "Peel if desired, then cut 2 medium potatoes into 1.5 cm cubes. Chop 1 tomato and ½ onion; mince 2 garlic cloves.",
       "Heat 1 tablespoon oil in a saucepan over medium heat. Cook garlic and onion for 1–2 minutes, add tomato, and stir until softened, about 3 minutes.",
       "Add potatoes and 1½ cups water. Cover and simmer gently 12–18 minutes, stirring occasionally, until a fork passes through the cubes. Uncover to reduce excess liquid and season."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Pork Adobo",
     "emoji": "🥘",
     "directionsVersion": 3,
-    "price": 100,
+    "price": 400,
     "time": 55,
     "category": "dinner",
     "difficulty": "Easy",
@@ -434,12 +476,14 @@
       "Cut about 500 g pork shoulder into 3 cm pieces. Mix in a pot with ¼ cup soy sauce, ¼ cup vinegar, 4 crushed garlic cloves, and ½ teaspoon pepper; rest 15 minutes in the refrigerator.",
       "Add 1 cup water. Bring to a boil, then cover and simmer gently for 45–60 minutes, stirring every 15 minutes, until the pork is fork-tender and reaches at least 63°C (145°F) in the thickest pieces. Add a little water if the pot gets dry.",
       "Uncover and simmer 5–10 minutes to reduce the sauce. Turn off the heat and let the pork rest in the hot sauce for 3 minutes before serving; taste and adjust seasoning."
-    ]
+    ],
+    "servings": 4,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Cabbage Egg Pancake",
     "emoji": "🥞",
-    "price": 55,
+    "price": 110,
     "time": 18,
     "category": "merienda",
     "difficulty": "Easy",
@@ -454,12 +498,14 @@
       "Finely shred 1 cup cabbage and ½ carrot. Beat 2 eggs and mix with vegetables, 2 tablespoons chopped onion, and a pinch of salt.",
       "Heat a thin film of oil in a pan over medium heat. Spoon the mixture into small 8 cm rounds and press gently to an even thickness.",
       "Cook 3–4 minutes until the underside is golden and the edges hold together. Flip carefully and cook 2–3 minutes more until egg is set and vegetables are tender."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Banana Turon",
     "emoji": "🍌",
-    "price": 50,
+    "price": 100,
     "time": 25,
     "category": "merienda",
     "difficulty": "Easy",
@@ -471,12 +517,14 @@
       "Peel 2 saba bananas and slice each lengthwise. Lay a banana slice on a lumpia wrapper, sprinkle with 1 teaspoon brown sugar, fold the sides in, and roll tightly; seal the tip with water.",
       "Heat about 1 cm of oil in a pan over medium heat. Fry rolls in batches, turning carefully for 3–4 minutes until golden and crisp.",
       "Drain on a rack or paper towel for 2–3 minutes. Let the turon cool for at least 5 minutes before eating because the hot banana and sugar filling can burn; serve warm while the wrapper is crisp."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Pandesal Pizza",
     "emoji": "🍕",
-    "price": 80,
+    "price": 160,
     "time": 15,
     "category": "merienda",
     "difficulty": "Easy",
@@ -491,12 +539,14 @@
       "Split 2 pandesal rolls. Spread each cut side with about 1 tablespoon tomato sauce.",
       "Top with 1 sliced cooked hotdog, 2 tablespoons finely chopped onion, and about ¼ cup grated cheese. If using raw meat toppings, cook them fully in a pan first and keep raw meat utensils separate from the bread.",
       "Place in a covered pan over low heat for 5–7 minutes, or bake at 190°C for about 8 minutes, until bread is warm and cheese melts. Watch closely so the bread does not scorch."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Arroz Caldo",
     "emoji": "🥣",
-    "price": 95,
+    "price": 285,
     "time": 50,
     "category": "dinner",
     "difficulty": "Easy",
@@ -511,12 +561,14 @@
       "Rinse ½ cup rice. Chop 300 g chicken into small pieces; mince 2 garlic cloves, slice ½ onion, and grate 1 teaspoon ginger.",
       "Heat 1 tablespoon oil in a pot over medium heat. Cook garlic, onion, and ginger for 2 minutes; add chicken and stir 4–5 minutes until the outside is no longer pink.",
       "Add rice and 6 cups water. Bring to a boil, then simmer uncovered 35–45 minutes, stirring every few minutes to prevent sticking. Add water if too thick; cook until rice is creamy and chicken reaches 74°C."
-    ]
+    ],
+    "servings": 3,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Ginisang Togue",
     "emoji": "🥗",
-    "price": 65,
+    "price": 130,
     "time": 15,
     "category": "lunch",
     "difficulty": "Easy",
@@ -531,12 +583,14 @@
       "Rinse 2 cups bean sprouts and drain well. Cut 1 small carrot into thin matchsticks; mince 2 garlic cloves and slice ½ onion.",
       "Heat 1 tablespoon oil in a wide pan over medium-high heat. Cook garlic and onion for 1 minute, then add carrot and stir-fry 2 minutes.",
       "Add bean sprouts and toss constantly for 2–3 minutes, until heated through but still crisp. Season and serve right away."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Tofu Sisig",
     "emoji": "🌶️",
-    "price": 85,
+    "price": 170,
     "time": 25,
     "category": "dinner",
     "difficulty": "Medium",
@@ -551,12 +605,14 @@
       "Drain 300 g firm tofu, pat dry, then crumble into bite-sized pieces. Dice ½ onion and mince 1 garlic clove.",
       "Heat 1 tablespoon oil in a pan over medium-high heat. Spread tofu in a single layer and cook 8–10 minutes, turning occasionally, until dry and golden.",
       "Add garlic and half the onion; cook 1 minute. Season with 1 tablespoon soy sauce and a squeeze of calamansi or lemon. Top with remaining onion and serve hot."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Chicken Sopas",
     "emoji": "🍲",
-    "price": 90,
+    "price": 270,
     "time": 40,
     "category": "dinner",
     "difficulty": "Easy",
@@ -571,12 +627,14 @@
       "Dice 1 carrot and ½ onion; shred 1 cup cabbage. Cut 250 g boneless chicken into small pieces and keep raw chicken separate from ready-to-eat food.",
       "Heat 1 tablespoon oil in a pot over medium heat. Cook onion and carrot for 3 minutes, add chicken and stir until no pink remains. Add 5 cups water or broth and bring to a boil.",
       "Add 1 cup macaroni and cook at a gentle boil for the package time, stirring often. When pasta is tender and chicken reaches 74°C, stir in 1 cup milk and cabbage; heat 2 minutes without a hard boil, then season."
-    ]
+    ],
+    "servings": 3,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Garlic Kangkong with Egg",
     "emoji": "🍳",
-    "price": 65,
+    "price": 130,
     "time": 15,
     "category": "dinner",
     "difficulty": "Easy",
@@ -591,12 +649,14 @@
       "Rinse 1 bunch kangkong and cut into 5 cm lengths, separating stems from leaves. Mince 2 garlic cloves and slice ½ onion.",
       "Heat 1 tablespoon oil in a pan over medium heat. Cook garlic and onion for about 1 minute, add stems and stir-fry 2 minutes, then add leaves and toss until wilted, 1–2 minutes.",
       "In a second pan, fry 1 egg over medium heat until the white is fully set. Place over the kangkong and serve immediately."
-    ]
+    ],
+    "servings": 2,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Chicken Curry sa Bahay",
     "emoji": "🍛",
-    "price": 100,
+    "price": 400,
     "time": 40,
     "category": "dinner",
     "difficulty": "Easy",
@@ -612,13 +672,15 @@
       "Cut 500 g chicken into serving pieces. Dice 1 potato and 1 carrot into 2 cm pieces; chop ½ onion and mince 2 garlic cloves.",
       "Heat 1 tablespoon oil in a pot over medium heat. Cook garlic and onion for 2 minutes, stir in 1 tablespoon curry powder, then add chicken and turn for 4–5 minutes.",
       "Add vegetables and 2 cups water. Cover and simmer 25–35 minutes until vegetables are tender and chicken reaches 74°C. Stir in ½ cup coconut milk if available and warm gently for 2–3 minutes."
-    ]
+    ],
+    "servings": 4,
+    "priceBasis": "whole-recipe"
   },
   {
     "name": "Pork Menudo Tipid",
     "emoji": "🥘",
     "directionsVersion": 3,
-    "price": 100,
+    "price": 400,
     "time": 45,
     "category": "dinner",
     "difficulty": "Easy",
@@ -635,6 +697,81 @@
       "Cut 400 g pork into 2 cm cubes. Dice 1 potato and 1 carrot; chop 1 tomato and ½ onion; mince 2 garlic cloves.",
       "Heat 1 tablespoon oil in a pot over medium heat. Cook garlic, onion, and tomato for 3–4 minutes. Add pork and stir until browned on the outside.",
       "Add 2 cups water, cover, and simmer gently 30–40 minutes until the pork is fork-tender and reaches at least 63°C (145°F) in the thickest pieces. Add potato and carrot for the last 15–20 minutes; cook until fork-tender, adding water as needed. Turn off the heat and rest 3 minutes before serving."
-    ]
+    ],
+    "servings": 4,
+    "priceBasis": "whole-recipe"
+  },
+  {
+    "name": "Banana Cue",
+    "emoji": "🍌",
+    "directionsVersion": 1,
+    "price": 100,
+    "prepTime": 5,
+    "time": 20,
+    "servings": 4,
+    "category": "dessert",
+    "difficulty": "Easy",
+    "desc": "Saba bananas coated in crisp caramelized brown sugar. Estimated total for four pieces; store prices and the amount of oil purchased can change the checkout cost.",
+    "ingredients": [
+      "banana",
+      "brown sugar"
+    ],
+    "steps": [
+      "Peel 4 firm-ripe saba bananas and pat them dry. Thread each onto a wooden skewer if you have one; skewers are optional. Measure ¼ cup brown sugar and about 1 cup neutral cooking oil for a small deep pan.",
+      "Pour oil into a sturdy pan to a depth of about 2–3 cm and heat over medium to roughly 170°C. Fry the bananas in batches for 3–4 minutes, turning carefully, until golden and tender; lower the heat if they brown too quickly.",
+      "Sprinkle the brown sugar into the oil around the bananas. Turn gently for 1–2 minutes as the sugar melts and clings to the fruit, then lift each piece out with tongs and drain on a rack or heat-safe plate. Let the caramel cool before eating."
+    ],
+    "priceBasis": "whole-recipe",
+    "tips": "Use the least oil that safely covers the bananas in your pan. Keep children away from hot oil and do not add water to hot oil."
+  },
+  {
+    "name": "Ginataang Mais",
+    "emoji": "🌽",
+    "directionsVersion": 1,
+    "price": 140,
+    "prepTime": 5,
+    "time": 30,
+    "servings": 4,
+    "category": "dessert",
+    "difficulty": "Easy",
+    "desc": "A filling pot of sweet corn and sticky rice cooked in coconut milk.",
+    "ingredients": [
+      "corn",
+      "glutinous rice",
+      "coconut milk",
+      "sugar"
+    ],
+    "steps": [
+      "Rinse ½ cup glutinous rice until the water is less cloudy, then drain it. Drain 1 cup corn kernels if using canned corn; measure 3 cups water and 1 can coconut milk.",
+      "Bring the rice and water to a boil in a saucepan, then reduce the heat to low. Simmer uncovered for 18–22 minutes, stirring often, until the grains are soft and the mixture begins to thicken.",
+      "Stir in the corn, coconut milk, ¼ cup sugar, and a small pinch of salt. Simmer gently for 5–8 minutes, stirring so the bottom does not scorch; serve warm, or cool and refrigerate."
+    ],
+    "priceBasis": "whole-recipe"
+  },
+  {
+    "name": "Maja Blanca",
+    "emoji": "🥥",
+    "directionsVersion": 1,
+    "price": 320,
+    "prepTime": 10,
+    "time": 25,
+    "servings": 8,
+    "category": "dessert",
+    "difficulty": "Easy",
+    "desc": "A shareable coconut-and-corn pudding made in one pot.",
+    "ingredients": [
+      "coconut milk",
+      "corn",
+      "cornstarch",
+      "sugar"
+    ],
+    "tips": "For clean slices, transfer to a covered container and chill for at least 2 hours after cooking. Chilling time is not included in the cooking-time estimate.",
+    "steps": [
+      "Lightly oil an 8-inch dish. Whisk ½ cup cornstarch with 1 cup cold water until smooth; measure 2 cans coconut milk, 1 cup corn kernels, and ½ cup sugar.",
+      "Combine the coconut milk, corn, sugar, and a small pinch of salt in a saucepan. Heat over medium, stirring, until steaming and gently simmering; do not leave it unattended.",
+      "Lower the heat and slowly pour in the cornstarch mixture while stirring continuously. Cook 5–8 minutes until very thick and bubbling gently, then pour into the dish and smooth the top.",
+      "Let the pudding cool until no longer steaming, cover, and refrigerate for at least 2 hours to set. Cut into 8 portions; keep leftovers covered and chilled."
+    ],
+    "priceBasis": "whole-recipe"
   }
 ]

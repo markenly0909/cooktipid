@@ -83,6 +83,7 @@ const communityRecipeSchema = new mongoose.Schema({
   slug: { type: String, required: true, index: true },
   name: { type: String, required: true, trim: true, maxlength: 80 },
   price: { type: Number, required: true, min: 1, max: 500 },
+  priceBasis: { type: String, enum: ["per-serving", "whole-recipe"], default: "per-serving" },
   time: { type: Number, required: true, min: 1, max: 600 },
   prepTime: { type: Number, default: 0, min: 0, max: 600 },
   servings: { type: Number, default: 1, min: 1, max: 100 },
@@ -214,14 +215,16 @@ function newRecoveryCode() {
 
 function publicRecipe(recipe) {
   const authorName = recipe.isAnonymous ? "Anonymous" : recipe.authorName;
+  const servings = Math.max(1, Number(recipe.servings) || 1);
+  const totalPrice = recipe.priceBasis === "whole-recipe" ? Number(recipe.price) : Number(recipe.price) * servings;
   return {
-    id: String(recipe._id || recipe.id), slug: recipe.slug, name: recipe.name, price: recipe.price, time: recipe.time,
+    id: String(recipe._id || recipe.id), slug: recipe.slug, name: recipe.name, price: Math.round(totalPrice), time: recipe.time,
     category: recipe.category, ingredients: recipe.ingredients, steps: recipe.steps,
-    prepTime: recipe.prepTime || 0, servings: recipe.servings || 1,
+    prepTime: recipe.prepTime || 0, servings,
     tips: recipe.tips || "", allergens: recipe.allergens || [],
     authorName, authorId: !recipe.isAnonymous && recipe.submittedBy ? String(recipe.submittedBy._id || recipe.submittedBy) : null, isAnonymous: Boolean(recipe.isAnonymous), verified: recipe.verified,
     source: recipe.source || "community", imageUrl: recipe.imageUrl, difficulty: recipe.source === "built-in" ? "Easy" : "Community recipe",
-    emoji: "🍽️", desc: recipe.desc || ""
+    emoji: recipe.emoji || "🍽️", desc: recipe.desc || ""
   };
 }
 
@@ -250,7 +253,8 @@ const allowedPreferenceIngredients = new Set([
   "rice", "egg", "garlic", "onion", "tomato", "potato", "chicken", "pork", "tofu",
   "canned sardines", "canned tuna", "malunggay", "kangkong", "pechay", "cabbage",
   "carrot", "longganisa", "hotdog", "noodles", "mung beans", "eggplant", "banana",
-  "bean sprouts", "ginger", "misua", "pandesal"
+  "bean sprouts", "ginger", "misua", "pandesal", "brown sugar", "corn", "glutinous rice",
+  "coconut milk", "cornstarch", "sugar"
 ]);
 const allowedMealCategories = new Set(["all", "breakfast", "lunch", "dinner", "dessert", "other", "merienda", "ulam", "gulay"]);
 
@@ -371,7 +375,7 @@ app.patch("/api/profile/account", signedInUser, asyncRoute(async (req, res) => {
 app.patch("/api/profile/preferences", signedInUser, asyncRoute(async (req, res) => {
   const body = req.body || {};
   const ingredients = Array.isArray(body.ingredients)
-    ? [...new Set(body.ingredients.map(item => String(item).toLowerCase().trim()).filter(item => allowedPreferenceIngredients.has(item)))].slice(0, 26)
+    ? [...new Set(body.ingredients.map(item => String(item).toLowerCase().trim()).filter(item => allowedPreferenceIngredients.has(item)))].slice(0, 32)
     : [];
   const category = allowedMealCategories.has(body.category) ? body.category : "all";
   const minPrice = Math.max(0, Math.min(500, Math.floor(Number(body.minPrice) || 0)));
@@ -471,7 +475,7 @@ app.post("/api/recipes", signedInUser, asyncRoute(async (req, res) => {
   let recipe;
   try {
     recipe = await CommunityRecipe.create({
-      slug: slug + "-" + Date.now().toString(36), name, price, time, prepTime, servings, category, ingredients, steps,
+      slug: slug + "-" + Date.now().toString(36), name, price, priceBasis: "whole-recipe", time, prepTime, servings, category, ingredients, steps,
       desc: body.desc.trim(), tips: String(body.tips || "").trim(), allergens, imageUrl,
       source: "community",
       submittedBy: req.account.sub,
@@ -508,14 +512,14 @@ app.patch("/api/recipes/:id/verify", asyncRoute(async (req, res) => {
 app.get("/api/admin/recipes/pending", adminUser, asyncRoute(async (_req, res) => {
   const pending = await CommunityRecipe.find({ source: "community", verified: false, rejected: { $ne: true } })
     .sort({ createdAt: 1 }).limit(100).populate("submittedBy", "username email");
-  res.json({ recipes: pending });
+  res.json({ recipes: pending.map(recipe => ({ ...publicRecipe(recipe), _id: String(recipe._id), submittedBy: recipe.submittedBy, creatorSnapshot: recipe.creatorSnapshot })) });
 }));
 
 app.get("/api/admin/recipes/:id", adminUser, asyncRoute(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid recipe id." });
   const recipe = await CommunityRecipe.findOne({ _id: req.params.id, source: "community" }).populate("submittedBy", "username email");
   if (!recipe) return res.status(404).json({ error: "Community recipe not found." });
-  res.json({ recipe });
+  res.json({ recipe: { ...publicRecipe(recipe), submittedBy: recipe.submittedBy, creatorSnapshot: recipe.creatorSnapshot } });
 }));
 
 app.patch("/api/admin/recipes/:id", adminUser, asyncRoute(async (req, res) => {
@@ -535,7 +539,7 @@ app.patch("/api/admin/recipes/:id", adminUser, asyncRoute(async (req, res) => {
   }
   const existing = await CommunityRecipe.findOne({ _id: req.params.id, source: "community" });
   if (!existing) return res.status(404).json({ error: "Community recipe not found." });
-  const update = { name, slug: name.toLowerCase().trim().replace(/\s+/g, "-") + "-" + Date.now().toString(36), price, time, prepTime, servings, category: body.category,
+  const update = { name, slug: name.toLowerCase().trim().replace(/\s+/g, "-") + "-" + Date.now().toString(36), price, priceBasis: "whole-recipe", time, prepTime, servings, category: body.category,
     desc: body.desc.trim(), ingredients, steps, allergens, tips: String(body.tips || "").trim(), verified: false, rejected: false, reviewedAt: null };
   let newImageId = null;
   if (body.imageData) {
@@ -595,8 +599,8 @@ app.get("/api/admin/users/:id", adminUser, asyncRoute(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid account id." });
   const account = await User.findById(req.params.id).select("_id username email bio role banned banReason preferences bookmarks createdAt updatedAt").populate({ path: "bookmarks", match: { verified: true } }).lean();
   if (!account) return res.status(404).json({ error: "Account not found." });
-  const recipes = await CommunityRecipe.find({ submittedBy: account._id }).sort({ createdAt: -1 }).select("name category price verified rejected createdAt").lean();
-  res.json({ user: { ...account, bookmarks: (account.bookmarks || []).filter(Boolean).map(publicRecipe), recipes } });
+  const recipes = await CommunityRecipe.find({ submittedBy: account._id }).sort({ createdAt: -1 }).select("name category price priceBasis servings verified rejected createdAt").lean();
+  res.json({ user: { ...account, bookmarks: (account.bookmarks || []).filter(Boolean).map(publicRecipe), recipes: recipes.map(recipe => ({ ...recipe, price: Math.round(recipe.priceBasis === "whole-recipe" ? recipe.price : recipe.price * (recipe.servings || 1)) })) } });
 }));
 
 app.patch("/api/admin/users/:id/status", adminUser, asyncRoute(async (req, res) => {
@@ -931,6 +935,22 @@ async function start() {
 async function seedBuiltInRecipes() {
   // Add any missing initial recipes without overwriting database edits to existing recipes.
   const recipes = JSON.parse(fs.readFileSync(path.join(__dirname, "recipe-seed.json"), "utf8"));
+  // If the earlier student-dessert draft was already seeded, reuse its record so
+  // existing bookmarks and private meal plans continue to point to the recipe.
+  const bananaCue = recipes.find(recipe => recipe.name === "Banana Cue");
+  if (bananaCue && !(await CommunityRecipe.exists({ slug: "banana-cue", source: "built-in" }))) {
+    const draftDessert = await CommunityRecipe.findOne({ slug: "minatamis-na-saging", source: "built-in" }).select("_id").lean();
+    if (draftDessert) {
+      await CommunityRecipe.updateOne({ _id: draftDessert._id }, { $set: {
+        slug: "banana-cue", name: bananaCue.name, price: bananaCue.price, priceBasis: "whole-recipe",
+        time: bananaCue.time, prepTime: bananaCue.prepTime || 0, servings: bananaCue.servings,
+        category: bananaCue.category, ingredients: bananaCue.ingredients, steps: bananaCue.steps,
+        directionsVersion: bananaCue.directionsVersion || 1, desc: bananaCue.desc,
+        tips: bananaCue.tips || "", emoji: bananaCue.emoji,
+        imageUrl: fs.existsSync(path.join(__dirname, "public", "images", "banana-cue.jpg")) ? "/images/banana-cue.jpg" : ""
+      } });
+    }
+  }
   const operations = recipes.map(recipe => {
     const slug = recipe.name.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     return {
@@ -941,7 +961,8 @@ async function seedBuiltInRecipes() {
         category: recipe.category, ingredients: recipe.ingredients, steps: recipe.steps,
         directionsVersion: recipe.directionsVersion || 2,
         desc: recipe.desc, difficulty: recipe.difficulty, emoji: recipe.emoji,
-        imageUrl: "/images/" + slug + ".jpg", source: "built-in",
+        prepTime: recipe.prepTime || 0, servings: recipe.servings || 1, priceBasis: "whole-recipe", tips: recipe.tips || "",
+        imageUrl: fs.existsSync(path.join(__dirname, "public", "images", slug + ".jpg")) ? "/images/" + slug + ".jpg" : "", source: "built-in",
         authorName: "CookTipid kitchen", verified: true, reviewedAt: new Date()
         } },
         upsert: true
@@ -958,6 +979,20 @@ async function seedBuiltInRecipes() {
   for (const recipe of recipes) {
     const slug = recipe.name.toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const directionsVersion = recipe.directionsVersion || 2;
+    const legacyPrice = await CommunityRecipe.findOne({ slug, source: "built-in", priceBasis: { $ne: "whole-recipe" } }).select("_id price").lean();
+    if (legacyPrice) {
+      const servings = Math.max(1, Number(recipe.servings) || 1);
+      await CommunityRecipe.updateOne(
+        { _id: legacyPrice._id, priceBasis: { $ne: "whole-recipe" } },
+        { $set: { price: Math.round(Number(legacyPrice.price) * servings), priceBasis: "whole-recipe", servings } }
+      );
+    }
+    if (fs.existsSync(path.join(__dirname, "public", "images", slug + ".jpg"))) {
+      await CommunityRecipe.updateOne(
+        { slug, source: "built-in", $or: [{ imageUrl: "" }, { imageUrl: { $exists: false } }] },
+        { $set: { imageUrl: "/images/" + slug + ".jpg" } }
+      );
+    }
     await CommunityRecipe.updateOne(
       { slug, source: "built-in", directionsVersion: { $ne: directionsVersion } },
       { $set: { steps: recipe.steps, directionsVersion } }

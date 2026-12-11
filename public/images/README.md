@@ -40,5 +40,8 @@ To add a background image to the login page, save a JPG named login-background.j
 | Garlic Kangkong with Egg | garlic-kangkong-with-egg.jpg |
 | Chicken Curry sa Bahay | chicken-curry-sa-bahay.jpg |
 | Pork Menudo Tipid | pork-menudo-tipid.jpg |
+| Banana Cue | banana-cue.jpg |
+| Ginataang Mais | ginataang-mais.jpg (photo not added yet) |
+| Maja Blanca | maja-blanca.jpg (photo not added yet) |
 
-After adding a built-in image file, open it directly at http://localhost:3000/images/<filename> to confirm the filename and image path match. Then refresh the recipe page. For a deployed copy of the app, copy built-in JPG files into its public/images folder as well. Community recipe photos are uploaded on `/create-recipe.html` and saved in MongoDB.
+After adding a built-in JPG above, restart the server once so its URL is saved to MongoDB, then open it directly at http://localhost:3000/images/<filename> to confirm the image path. Refresh the recipe page afterward. For a deployed copy, commit and push the JPG too so it is present in Render's `public/images` folder. Community recipe photos are uploaded on `/create-recipe.html` and saved in MongoDB.

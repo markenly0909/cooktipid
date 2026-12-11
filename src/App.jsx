@@ -9,7 +9,8 @@ const PANTRY_ITEMS = [
   "Rice", "Egg", "Garlic", "Onion", "Tomato", "Potato", "Chicken", "Pork",
   "Tofu", "Canned sardines", "Canned tuna", "Malunggay", "Kangkong", "Pechay",
   "Cabbage", "Carrot", "Longganisa", "Hotdog", "Noodles", "Mung beans",
-  "Eggplant", "Banana", "Bean sprouts", "Ginger", "Misua", "Pandesal"
+  "Eggplant", "Banana", "Bean sprouts", "Ginger", "Misua", "Pandesal",
+  "Brown sugar", "Corn", "Glutinous rice", "Coconut milk", "Cornstarch", "Sugar"
 ];
 
 function PasswordInput({ id, label, name, ...props }) {
@@ -473,7 +474,7 @@ function App() {
             <div>
               <span className="eyebrow">Made for your kitchen</span>
               <h2 id="recipes-title">Find your next favorite</h2>
-              <p>Everyday Filipino recipes, with an estimated budget per serving.</p>
+              <p>Compare the estimated ingredient cost for a complete recipe batch and its listed servings.</p>
             </div>
             <span className="result-count" aria-live="polite">
               {filteredRecipes.length} {filteredRecipes.length === 1 ? "recipe" : "recipes"}
@@ -491,7 +492,7 @@ function App() {
               />
             </label>
             <fieldset className="budget-range">
-              <legend>Price per serving (₱0–₱500)</legend>
+              <legend>Estimated cost for whole recipe (₱0–₱500)</legend>
               <label>Min
                 <input type="number" min="0" max={maxPrice} step="1" value={minPrice}
                   onChange={event => setMinPrice(Math.min(maxPrice, Math.max(0, Number(event.target.value) || 0)))}
@@ -525,7 +526,7 @@ function App() {
                   <div className="recipe-visual">
                     <span aria-hidden="true">{recipe.emoji}</span>
                     {recipe.imageUrl && <img src={recipe.imageUrl} alt={recipe.name} onError={(event) => { event.currentTarget.style.display = "none"; }} />}
-                    <span className="price-tag">~₱{recipe.price} / serving</span>
+                    <span className="price-tag">~₱{recipe.price} total · serves {recipe.servings || 1}</span>
                   </div>
                   <div className="recipe-content">
                     <div className="recipe-topline">
@@ -590,7 +591,7 @@ function App() {
         <div className="wrap footer-row">
           <span className="footer-brand">COOKTIPID</span>
           <span>Sarap na, tipid pa. Made for Filipino home cooks.</span>
-          <span>Recipe prices are estimates and may vary by location.</span>
+          <span>Recipe costs estimate the full batch; local prices and store pack sizes can change what you pay.</span>
         </div>
       </footer>
 
@@ -602,7 +603,7 @@ function App() {
           {activeRecipe.verified && <span className="verified-badge">✓ Verified recipe</span>}
           <h2 id="panel-recipe-title">{activeRecipe.name}</h2>
           <p>{activeRecipe.desc}{activeRecipe.authorName ? " · Shared by " + activeRecipe.authorName : ""}</p>
-          <div className="dialog-meta"><span>~₱{activeRecipe.price} / serving</span><span>◷ {activeRecipe.time} min</span></div>
+          <div className="dialog-meta"><span>~₱{activeRecipe.price} total · serves {activeRecipe.servings || 1}</span><span>◷ {activeRecipe.time} min</span></div>
           <h3>Ingredients</h3>
           <ul>{activeRecipe.ingredients.slice(0, 5).map((item, index) => <li key={index}>{item}</li>)}</ul>
           <a className="primary-btn full-recipe-link" href={"/recipe.html?id=" + encodeURIComponent(activeRecipe.slug || activeRecipe.id)}>View Full Recipe →</a>

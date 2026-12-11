@@ -16,7 +16,7 @@
       const member = result.member; root.replaceChildren(text("span", "CookTipid member", "eyebrow"), text("h1", "@" + member.username), text("p", member.bio || "This member has not added an about description.", "member-about"), text("small", "Member since " + new Date(member.joinedAt).toLocaleDateString()), text("h2", "Community recipes"));
       const list = document.createElement("div"); list.className = "member-recipes";
       if (!member.recipes.length) list.append(text("p", "No public approved recipes yet."));
-      for (const recipe of member.recipes) { const card = text("article", "", "member-recipe"); card.append(text("strong", recipe.name), text("small", `${recipe.category} · ~₱${recipe.price}/serving · ${recipe.time} min`), text("p", recipe.desc)); const link = text("a", "View full recipe →"); link.href = "/recipe.html?id=" + encodeURIComponent(recipe.slug || recipe.id); card.append(link); list.append(card); }
+      for (const recipe of member.recipes) { const card = text("article", "", "member-recipe"); card.append(text("strong", recipe.name), text("small", `${recipe.category} · ~₱${recipe.price} total · serves ${recipe.servings || 1} · ${recipe.time} min`), text("p", recipe.desc)); const link = text("a", "View full recipe →"); link.href = "/recipe.html?id=" + encodeURIComponent(recipe.slug || recipe.id); card.append(link); list.append(card); }
       root.append(list);
     }
     load().catch(error => { root.replaceChildren(text("h1", "Profile unavailable"), text("p", error.message)); const link = text("a", "Return to CookTipid"); link.href = "/"; root.append(link); });
