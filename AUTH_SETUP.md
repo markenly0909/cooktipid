@@ -1,7 +1,7 @@
 # CookTipid account setup
 
 The site uses a Node.js/Express API for account registration, login, logout, and community recipes. The API connects to the MongoDB deployment you provide; it does not create or provision a MongoDB server or cluster.
-Visitors must log in or register before the app content is shown. Registration asks for one username made of 3–24 letters only and requires matching password and confirmation fields. MongoDB stores that username as the account name; it no longer stores a duplicate `name` field. Logging out asks for confirmation.
+Visitors must log in or register before the app content is shown. Registration asks for one username made of 3–24 letters only, birthday, and matching password and confirmation fields. A six-digit verification code is emailed before the new account can log in. MongoDB stores that username as the account name; it no longer stores a duplicate `name` field. Logging out asks for confirmation.
 
 ## Run locally
 
@@ -9,7 +9,8 @@ Visitors must log in or register before the app content is shown. Registration a
 2. Copy `.env.example` to `.env`.
 3. Set `MONGODB_URI` to your MongoDB connection string. The database name can be part of the URI; use a MongoDB database user with access to that database.
 4. Replace `JWT_SECRET` with a random secret of at least 32 characters. Keep `.env` private and never commit it.
-5. Install dependencies and start the app:
+5. Configure email verification by creating an email API key with Resend and verifying a sender domain, then set `RESEND_API_KEY` and `EMAIL_FROM` in `.env`. These are server-only secrets. Resend's REST API accepts a sender, recipient, subject, and message at its email endpoint; see the [Resend email API](https://resend.com/docs/api-reference/emails/send-email). If email settings are missing or rejected, registration stops and removes the incomplete account.
+6. Install dependencies and start the app:
 
    ```sh
    npm install
@@ -40,9 +41,9 @@ Set a long random `RECIPE_REVIEW_TOKEN` in the server environment. Keep it priva
 
 The recipe form asks contributors to include ingredient amounts, heat levels, cooking times, and doneness cues. Shared recipes require at least three detailed steps, each 35–700 characters, and remain private until an admin checks and approves them. Directions are guidance; cooks should follow package instructions and safe doneness temperatures for their ingredients.
 
-## Password recovery
+## Email verification and password recovery
 
-Email-only password resets are unsafe because anyone who knows an email address could take over that account. Since this project does not send email, it uses a recovery code instead. The code is generated at registration (or the next login for an older account that has no code), shown once, and stored only as a hash. Save it somewhere private. The Forgot password form asks for the account email or username, recovery code, and matching new password fields. A successful reset rotates the code and displays the replacement once. Login and reset attempts are rate limited.
+New accounts must enter the six-digit code sent to their email within ten minutes. Codes are stored only as hashes, and the verification page can request a replacement. Existing accounts remain verified. For password recovery, email-only resets are unsafe, so the app uses a recovery code. The code is generated after registration is verified (or at the next login for older accounts that do not have one), shown once, and stored only as a hash. Save it somewhere private. The Forgot password form asks for the account email or username, recovery code, and matching new password fields. A successful reset rotates the code and displays the replacement once. Login, verification, and reset attempts are rate limited.
 
 ## Admin panel
 
@@ -50,7 +51,7 @@ Choose the initial admin in MongoDB Atlas Data Explorer: open your app database'
 
 The profile page's Admin control lists pending community recipes with their photo, ingredients, detailed directions, and submitter account, plus accept/deny/remove actions. Admins can edit a community recipe from the review panel or full recipe page, including its meal category; editing sends it back into the review queue. The Registered users view has search, A–Z/newest/oldest sorting, profile descriptions, and submitted recipes, and lets admins change other accounts' roles, suspend/restore accounts, or delete accounts. Suspended accounts cannot log in or use signed-in endpoints. Admin deletion saves a password-free status backup and anonymizes the user's submitted recipes. Admin roles and suspension status are stored in MongoDB with user documents.
 
-**My Cookbook** opens the separate `/profile.html` profile page. The landing view shows the user's about description and submitted recipes; **Edit profile** opens account settings. Username, email, or bio changes require the current email and password. A new password can be left blank; when supplied, it must match its confirmation. Users can also view another recipe creator's public profile and approved public recipes.
+**My Cookbook** opens the separate `/profile.html` profile page. The landing view shows the user's about description and submitted recipes; **Edit profile** opens separate blank username, email, password, and about forms. Changes require the current password; the password form requires matching new password fields. Account deletion always asks for confirmation and the current password. Admin suspension and deletion also ask for confirmation and require the acting admin's password. Users can also view another recipe creator's public profile and approved public recipes.
 
 Users can save pantry, meal-type, and budget preferences in their account. The recipe list uses these saved choices to filter meals; every selected pantry ingredient must be present in a matching recipe. **My cookbook** shows account information, saved recipe bookmarks, and the user's submitted recipes. Community recipe authors can choose to appear anonymous publicly; admins still see the submitter's account details in the review panel.
 

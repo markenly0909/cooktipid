@@ -28,6 +28,10 @@ const userSchema = new mongoose.Schema(
   {
     username: { type: String, lowercase: true, trim: true, match: /^[a-z]{3,24}$/, unique: true, sparse: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    birthday: { type: Date },
+    emailVerified: { type: Boolean, default: true },
+    emailVerificationCodeHash: { type: String, select: false },
+    emailVerificationExpiresAt: { type: Date, select: false },
     bio: { type: String, default: "", maxlength: 500 },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     banned: { type: Boolean, default: false },
@@ -61,6 +65,7 @@ const userBackupSchema = new mongoose.Schema({
   snapshot: {
     username: String,
     email: String,
+    birthday: Date,
     role: String,
     status: String,
     banned: Boolean,
@@ -154,6 +159,29 @@ function publicUser(user) {
     id: user.id, name: username || email.split("@")[0] || "CookTipid member", username,
     email: user.email, isAdmin: user.role === "admin"
   };
+}
+
+function hashVerificationCode(code) {
+  return crypto.createHash("sha256").update(`${jwtSecret}:${code}`).digest("hex");
+}
+
+async function sendVerificationEmail(email, code) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM;
+  if (!apiKey || !from) throw new Error("Email verification is not configured. Set RESEND_API_KEY and EMAIL_FROM in the server environment.");
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from, to: [email], subject: "Your CookTipid verification code",
+      text: `Your CookTipid verification code is ${code}. It expires in 10 minutes. If you did not request this, ignore this email.`
+    }),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.message || `Email provider returned HTTP ${response.status}.`);
+  }
 }
 
 function signedInUser(req, res, next) {
@@ -575,6 +603,11 @@ app.patch("/api/admin/users/:id/status", adminUser, asyncRoute(async (req, res) 
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid account id." });
   if (String(req.account.sub) === req.params.id) return res.status(400).json({ error: "You cannot suspend your own account." });
   const banned = req.body?.banned;
+  const adminPassword = typeof req.body?.password === "string" ? req.body.password : "";
+  const actingAdmin = await User.findById(req.account.sub).select("+passwordHash");
+  if (!adminPassword || !actingAdmin || !(await bcrypt.compare(adminPassword, actingAdmin.passwordHash))) {
+    return res.status(401).json({ error: "Enter your admin password to change this account's status." });
+  }
   const banReason = typeof req.body?.banReason === "string" ? req.body.banReason.trim().slice(0, 300) : "";
   if (typeof banned !== "boolean") return res.status(400).json({ error: "Choose an account status." });
   const account = await User.findByIdAndUpdate(req.params.id, { $set: { banned, banReason: banned ? banReason : "" } }, { new: true })
@@ -586,6 +619,11 @@ app.patch("/api/admin/users/:id/status", adminUser, asyncRoute(async (req, res) 
 app.delete("/api/admin/users/:id", adminUser, asyncRoute(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid account id." });
   if (String(req.account.sub) === req.params.id) return res.status(400).json({ error: "Use the account deletion option in your own profile." });
+  const adminPassword = typeof req.body?.password === "string" ? req.body.password : "";
+  const actingAdmin = await User.findById(req.account.sub).select("+passwordHash");
+  if (!adminPassword || !actingAdmin || !(await bcrypt.compare(adminPassword, actingAdmin.passwordHash))) {
+    return res.status(401).json({ error: "Enter your admin password to delete this account." });
+  }
   const account = await User.findById(req.params.id).select("username email role banned preferences bookmarks createdAt updatedAt");
   if (!account) return res.status(404).json({ error: "Account not found." });
   if (account.role === "admin" && await User.countDocuments({ role: "admin" }) <= 1) return res.status(409).json({ error: "Assign another admin before deleting the only admin account." });
@@ -622,6 +660,10 @@ function validateCredentials(body, registering) {
       return "Username must contain 3–24 letters only.";
     }
     if (password !== confirmPassword) return "Password and confirmation do not match.";
+    const birthday = new Date(body.birthday);
+    if (typeof body.birthday !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.birthday) || Number.isNaN(birthday.getTime()) || birthday >= new Date() || birthday.toISOString().slice(0, 10) !== body.birthday) {
+      return "Enter a valid birthday in the past.";
+    }
   } else {
     const identifier = typeof body.identifier === "string" ? body.identifier.trim() : (typeof email === "string" ? email.trim() : "");
     if (!identifier || identifier.length > 254 ||
@@ -659,34 +701,76 @@ app.post(
       return res.status(409).json({ error: "That username is already in use." });
     }
 
-    const recoveryCode = newRecoveryCode();
-
     const user = new User({
       username,
       email,
+      birthday: new Date(`${body.birthday}T00:00:00.000Z`),
+      emailVerified: false,
+      emailVerificationCodeHash: "pending",
+      emailVerificationExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
       passwordHash: await bcrypt.hash(body.password, 12),
-      recoveryCodeHash: await bcrypt.hash(recoveryCode, 10)
     });
+
+    const verificationCode = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    user.emailVerificationCodeHash = hashVerificationCode(verificationCode);
 
     try {
       await user.save();
       await UserBackup.create({
         userId: user._id,
         event: "registered",
-        snapshot: { username: user.username, email: user.email, role: user.role, status: "active", preferences: user.preferences, bookmarks: user.bookmarks || [], createdAt: user.createdAt, updatedAt: user.updatedAt }
+        snapshot: { username: user.username, email: user.email, birthday: user.birthday, role: user.role, status: "pending email verification", preferences: user.preferences, bookmarks: user.bookmarks || [], createdAt: user.createdAt, updatedAt: user.updatedAt }
       });
+      await sendVerificationEmail(email, verificationCode);
     } catch (error) {
       await User.deleteOne({ _id: user._id });
+      await UserBackup.deleteOne({ userId: user._id, event: "registered" });
       if (error.code === 11000) {
         return res.status(409).json({ error: "That email or username is already in use." });
       }
       throw error;
     }
 
-    setSessionCookie(res, user);
-    return res.status(201).json({ user: publicUser(user), recoveryCode });
+    return res.status(201).json({ verificationRequired: true, email });
   })
 );
+
+app.post("/api/auth/verify-email", authLimiter, asyncRoute(async (req, res) => {
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter the email address and six-digit code." });
+  const user = await User.findOne({ email }).select("+emailVerificationCodeHash +emailVerificationExpiresAt +recoveryCodeHash");
+  if (!user || user.emailVerified || !user.emailVerificationCodeHash || user.emailVerificationExpiresAt < new Date() || hashVerificationCode(code) !== user.emailVerificationCodeHash) {
+    return res.status(400).json({ error: "That verification code is invalid or expired. Register again or request a new code." });
+  }
+  user.emailVerified = true;
+  user.emailVerificationCodeHash = undefined;
+  user.emailVerificationExpiresAt = undefined;
+  const recoveryCode = newRecoveryCode();
+  user.recoveryCodeHash = await bcrypt.hash(recoveryCode, 10);
+  await user.save();
+  await UserBackup.updateOne({ userId: user._id, event: "registered" }, { $set: { "snapshot.status": "active" } });
+  setSessionCookie(res, user);
+  return res.json({ user: publicUser(user), recoveryCode });
+}));
+
+app.post("/api/auth/resend-verification", authLimiter, asyncRoute(async (req, res) => {
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Enter a valid email address." });
+  const user = await User.findOne({ email, emailVerified: false }).select("+emailVerificationCodeHash +emailVerificationExpiresAt");
+  if (user) {
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    user.emailVerificationCodeHash = hashVerificationCode(code);
+    user.emailVerificationExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save();
+    try { await sendVerificationEmail(email, code); }
+    catch (error) {
+      user.emailVerificationCodeHash = undefined; user.emailVerificationExpiresAt = undefined; await user.save();
+      throw error;
+    }
+  }
+  res.json({ message: "If that address has an unverified account, a new code was sent." });
+}));
 
 app.post(
   "/api/auth/login",
@@ -702,6 +786,7 @@ app.post(
     if (!user || !(await bcrypt.compare(body.password, user.passwordHash))) {
       return res.status(401).json({ error: "Email or password is incorrect." });
     }
+    if (user.emailVerified === false) return res.status(403).json({ error: "Verify your email before logging in." });
     if (user.banned) return res.status(403).json({ error: "This account is suspended. Contact CookTipid support if you think this is a mistake." });
 
     let recoveryCode = null;
