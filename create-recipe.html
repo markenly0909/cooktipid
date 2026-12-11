@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=ct-1">
   <style>
     .submission-wrap{max-width:900px;padding:40px 0 72px}.submission-card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(22px,5vw,48px);box-shadow:var(--shadow)}
-    .submission-card h1{margin:.3em 0}.submission-intro{color:var(--muted);max-width:680px}.submission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:28px}.submission-grid .field{margin:0}.submission-grid .wide{grid-column:1/-1}.submission-grid textarea{min-height:120px}.submission-grid .steps-area{min-height:210px}.image-preview{display:none;max-width:100%;max-height:320px;object-fit:contain;border-radius:14px;border:1px solid var(--line);margin-top:12px}.submission-actions{display:flex;align-items:center;gap:16px;margin-top:24px;flex-wrap:wrap}.submission-notice{min-height:24px;color:var(--green-dark)}.form-help{font-size:.9rem;color:var(--muted);margin:4px 0 0}.ingredient-lines{min-height:145px}.submission-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.submission-header .brand{font-weight:800;color:var(--green-dark)}
+    .submission-card h1{margin:.3em 0}.submission-intro{color:var(--muted);max-width:680px}.submission-requirements{margin:20px 0;padding:16px 20px;background:#f1f8f2;border:1px solid #cfe3d4;border-radius:14px;color:var(--ink)}.submission-requirements h2{font-size:1rem;margin:0 0 8px}.submission-requirements ul{margin:0;padding-left:22px}.submission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}.submission-grid .field{margin:0}.submission-grid .wide{grid-column:1/-1}.submission-grid textarea{min-height:120px}.submission-grid .steps-area{min-height:210px}.image-preview{display:none;max-width:100%;max-height:320px;object-fit:contain;border-radius:14px;border:1px solid var(--line);margin-top:12px}.submission-actions{display:flex;align-items:center;gap:16px;margin-top:24px;flex-wrap:wrap}.submission-notice{min-height:24px;color:var(--green-dark)}.submission-notice.error{color:#a32121}.form-help{font-size:.9rem;color:var(--muted);margin:4px 0 0}.ingredient-lines{min-height:145px}.submission-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.submission-header .brand{font-weight:800;color:var(--green-dark)}
     @media(max-width:650px){.submission-grid{grid-template-columns:1fr}.submission-grid .wide{grid-column:auto}.submission-wrap{padding-top:22px}}
   </style>
 </head>
@@ -21,6 +21,7 @@
       <h1>Share your recipe</h1>
       <p id="edit-mode" class="submission-intro" hidden>Admin edit: saving changes sends this recipe back to the review queue.</p>
       <p class="submission-intro">Add enough detail for another home cook to make your meal safely and successfully. Your submission stays private until an admin reviews it. If approved, it appears in the main Recipes list. Public anonymity is optional; admins can still see the account that submitted it.</p>
+      <aside class="submission-requirements" aria-labelledby="requirements-title"><h2 id="requirements-title">Before you send it</h2><ul><li>Complete every field marked Required.</li><li>List ingredients with amounts, one per line.</li><li>Write at least 3 cooking steps. Each step needs 35–700 characters.</li><li>Photos, allergens, cooking tips, and anonymity are optional.</li></ul></aside>
       <form id="recipe-form">
         <div class="submission-grid">
           <div class="field"><label for="name">Recipe name</label><input id="name" name="name" required minlength="2" maxlength="80" pattern="[A-Za-z ]+" title="Use letters and spaces only." placeholder="e.g. Garlic kangkong with egg"></div>
@@ -62,7 +63,10 @@
       const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error("Could not read the selected image.")); reader.readAsDataURL(file);
     });
     form.addEventListener("submit", async event => {
-      event.preventDefault(); notice.textContent = ""; submitButton.disabled = true; submitButton.textContent = "Sending for review…";
+      event.preventDefault(); notice.textContent = ""; notice.classList.remove("error");
+      const invalidField = [...form.elements].find(field => field.willValidate && !field.checkValidity());
+      if (invalidField) { notice.textContent = "Please check the highlighted field. Required details are listed above the form."; notice.classList.add("error"); invalidField.reportValidity(); invalidField.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      submitButton.disabled = true; submitButton.textContent = "Sending for review…";
       try {
         const data = new FormData(form);
         const steps = String(data.get("steps")).split(/\n\s*\n|\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -77,7 +81,7 @@
         const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not submit recipe.");
         if (editId) { notice.textContent = "Changes saved. The recipe is back in the admin review queue."; if (!document.getElementById("return-admin")) { const back = document.createElement("a"); back.id = "return-admin"; back.className = "text-link"; back.href = "/profile.html?view=admin"; back.textContent = "Return to admin review"; submitButton.insertAdjacentElement("afterend", back); } }
         else { window.sessionStorage.setItem("cooktipidRecipeSubmitted", "1"); window.location.replace("/"); return; }
-      } catch (error) { notice.textContent = error.message || "Could not submit recipe."; }
+      } catch (error) { notice.textContent = error.message || "Could not submit recipe."; notice.classList.add("error"); notice.scrollIntoView({ behavior: "smooth", block: "center" }); }
       finally { submitButton.disabled = false; submitButton.textContent = "Send recipe for admin review →"; }
     });
     async function initialize() {
